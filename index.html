@@ -1,26 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="KIIT SocietyDex — A Pokémon-inspired society discovery platform for KIIT University. Gotta Know 'Em All!" />
+  <meta name="description"
+    content="KIIT SocietyDex — A Pokémon-inspired society discovery platform for KIIT University. Gotta Know 'Em All!" />
   <title>KIIT SocietyDex | Gotta Know 'Em All</title>
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
 
   <!-- Stylesheets -->
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/cards.css" />
 </head>
+
 <body>
 
   <!-- ================= CLASSIC RED POKÉDEX TOP BANNER ================= -->
   <header id="header" class="pokedex-header" role="banner">
     <div class="header-container">
-      
+
       <!-- Signature Pokédex LED Indicator Lights -->
       <div class="pokedex-leds" aria-hidden="true">
         <span class="led-cyan-pulse" title="System Active"></span>
@@ -55,13 +59,8 @@
     <section id="search-section" class="search-section" aria-label="Search and Filter Societies">
       <div class="search-bar-wrapper">
         <label for="searchInput" class="sr-only">Search societies by name, keyword, or Dex number</label>
-        <input
-          type="search"
-          id="searchInput"
-          class="search-input"
-          placeholder="Search by society name, keyword, or Dex # (e.g., #001, Robotics)..."
-          autocomplete="off"
-        />
+        <input type="search" id="searchInput" class="search-input"
+          placeholder="Search by society name, keyword, or Dex # (e.g., #001, Robotics)..." autocomplete="off" />
         <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="Clear search" hidden>
           ✕
         </button>
@@ -107,8 +106,10 @@
         <div class="footer-col">
           <h3>Campus Directories</h3>
           <ul>
-            <li><a href="https://kiit.ac.in/" target="_blank" rel="noopener noreferrer">KIIT University Official</a></li>
-            <li><a href="https://ksac.kiit.ac.in/" target="_blank" rel="noopener noreferrer">KSAC (Student Activity Centre)</a></li>
+            <li><a href="https://kiit.ac.in/" target="_blank" rel="noopener noreferrer">KIIT University Official</a>
+            </li>
+            <li><a href="https://ksac.kiit.ac.in/" target="_blank" rel="noopener noreferrer">KSAC (Student Activity
+                Centre)</a></li>
             <li><a href="#societyGrid">All Societies Directory</a></li>
           </ul>
         </div>
@@ -118,7 +119,8 @@
           <ul>
             <li><a href="mailto:societydex@kiit.ac.in?subject=New%20Society%20Submission">Submit a New Society</a></li>
             <li><a href="mailto:societydex@kiit.ac.in?subject=Update%20Society%20Info">Request Info Update</a></li>
-            <li><a href="https://github.com/TeamElabsWork/project-wing-web-chapter-1-project-2" target="_blank" rel="noopener noreferrer">Contribute on GitHub</a></li>
+            <li><a href="https://github.com/TeamElabsWork/project-wing-web-chapter-1-project-2" target="_blank"
+                rel="noopener noreferrer">Contribute on GitHub</a></li>
           </ul>
         </div>
       </nav>
@@ -126,8 +128,11 @@
   </footer>
 
   <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/data.js"></script>
+  <script src="js/supabase-client.js"></script>
   <script src="js/app.js"></script>
   <script src="js/search.js"></script>
 </body>
+
 </html>
