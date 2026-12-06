@@ -5,9 +5,123 @@
    ======================================================== */
 
 .society-grid {
-  /* To be implemented: CSS Grid for society cards */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 20px;
 }
 
 .society-card {
-  /* To be implemented: Pokédex collectible card style */
+  background-color: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 14px;
+  padding: 18px;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.society-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  background-color: #18181b;
+  color: #f4f4f5;
+  border: 1px solid #3f3f46;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.14);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.type-badge:hover {
+  transform: translateY(-1px);
+}
+
+.type-tech,
+.type-badge[data-domain="Tech"] {
+  color: #facc15;
+  border-color: #facc15;
+  background-color: rgba(250, 204, 21, 0.12);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
+}
+
+.type-aiml,
+.type-ai-ml,
+.type-badge[data-domain="AI/ML"] {
+  color: #c084fc;
+  border-color: #c084fc;
+  background-color: rgba(192, 132, 252, 0.12);
+  box-shadow: 0 0 12px rgba(192, 132, 252, 0.5);
+}
+
+.type-robotics,
+.type-badge[data-domain="Robotics"] {
+  color: #cbd5e1;
+  border-color: #cbd5e1;
+  background-color: rgba(203, 213, 225, 0.12);
+  box-shadow: 0 0 10px rgba(203, 213, 225, 0.4);
+}
+
+.type-creative,
+.type-badge[data-domain="Creative"] {
+  color: #22d3ee;
+  border-color: #22d3ee;
+  background-color: rgba(34, 211, 238, 0.12);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
+}
+
+.type-sound,
+.type-badge[data-domain="Sound"] {
+  color: #818cf8;
+  border-color: #818cf8;
+  background-color: rgba(129, 140, 248, 0.14);
+  box-shadow: 0 0 10px rgba(129, 140, 248, 0.45);
+}
+
+.type-performing-arts,
+.type-arts,
+.type-badge[data-domain="Performing Arts"],
+.type-badge[data-domain="Arts"] {
+  color: #fb7185;
+  border-color: #fb7185;
+  background-color: rgba(251, 113, 133, 0.14);
+  box-shadow: 0 0 10px rgba(251, 113, 133, 0.45);
+}
+
+.type-sports,
+.type-badge[data-domain="Sports"] {
+  color: #fb923c;
+  border-color: #fb923c;
+  background-color: rgba(251, 146, 60, 0.14);
+  box-shadow: 0 0 10px rgba(251, 146, 60, 0.45);
+}
+
+.type-business,
+.type-badge[data-domain="Business"] {
+  color: #34d399;
+  border-color: #34d399;
+  background-color: rgba(52, 211, 153, 0.12);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+}
+
+.type-social,
+.type-badge[data-domain="Social"] {
+  color: #a3e635;
+  border-color: #a3e635;
+  background-color: rgba(163, 230, 53, 0.12);
+  box-shadow: 0 0 10px rgba(163, 230, 53, 0.45);
 }
