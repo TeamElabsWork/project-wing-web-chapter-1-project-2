@@ -69,7 +69,7 @@ function normalizeSocietyRecord(row) {
   return {
     ...row,
     dexNumber: row.dexNumber || row.dex_number || `#${normalizeId(row.id)}`,
-    recruitmentStatus: row.recruitmentStatus || row.recruitment_status || 'Open',
+    recruitmentStatus: row.recruitmentStatus || row.recruitment_status || 'Closed',
     foundedYear: row.foundedYear || row.founded_year,
     logoEmoji: row.logoEmoji || row.logo_emoji,
     socialLinks: row.socialLinks || row.social_links || {},
@@ -121,14 +121,12 @@ async function getSocietyById(id) {
         .from('societies')
         .select('*, society_stats(*)')
         .eq(lookupColumn, lookupValue)
-        .single();
+        .maybeSingle();
 
-      if (!error && data) {
-        return normalizeSocietyRecord(data);
+      if (!error) {
+        return data ? normalizeSocietyRecord(data) : null;
       }
-      if (error) {
-        console.warn(`Supabase getSocietyById(${targetId}) error; falling back to data.js:`, error.message);
-      }
+      console.warn(`Supabase getSocietyById(${targetId}) error; falling back to data.js:`, error.message);
     } catch (e) {
       console.warn(`Network error in getSocietyById(${targetId}); falling back to data.js:`, e.message || e);
     }
