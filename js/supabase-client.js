@@ -45,7 +45,15 @@ function normalizeSocietyRecord(row) {
   if (!row) return row;
 
   const rawStats = Array.isArray(row.society_stats)
-    ? row.society_stats[0]
+    ? row.society_stats.reduce((latest, stat) => {
+      if (!latest) return stat;
+      const updatedAt = Date.parse(stat.updated_at || '');
+      const latestUpdatedAt = Date.parse(latest.updated_at || '');
+      return Number.isFinite(updatedAt) &&
+        (!Number.isFinite(latestUpdatedAt) || updatedAt > latestUpdatedAt)
+        ? stat
+        : latest;
+    }, null)
     : row.society_stats;
 
   const stats = row.stats || (rawStats
@@ -65,6 +73,7 @@ function normalizeSocietyRecord(row) {
     foundedYear: row.foundedYear || row.founded_year,
     logoEmoji: row.logoEmoji || row.logo_emoji,
     socialLinks: row.socialLinks || row.social_links || {},
+    contact: row.contact || row.contact_email,
     ...(stats ? { stats } : {})
   };
 }
@@ -84,7 +93,7 @@ async function getSocieties() {
         .from('societies')
         .select('*, society_stats(*)');
 
-      if (!error && Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         return data.map(normalizeSocietyRecord);
       }
       if (error) {
@@ -102,13 +111,16 @@ async function getSocieties() {
  */
 async function getSocietyById(id) {
   const targetId = normalizeId(id);
+  const isDexNumber = /^#?\d+$/.test(String(id ?? '').trim());
+  const lookupColumn = isDexNumber ? 'dex_number' : 'id';
+  const lookupValue = isDexNumber ? `#${targetId}` : String(id ?? '').trim();
 
   if (canUseLiveDB()) {
     try {
       const { data, error } = await supabaseClient
         .from('societies')
         .select('*, society_stats(*)')
-        .eq('id', targetId)
+        .eq(lookupColumn, lookupValue)
         .single();
 
       if (!error && data) {
