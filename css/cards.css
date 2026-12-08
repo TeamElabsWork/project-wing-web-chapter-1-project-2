@@ -11,3 +11,38 @@
 .society-card {
   /* To be implemented: Pokédex collectible card style */
 }
+
+/* ========================================================
+   BOOKMARKS & "MY SQUAD" CONTROLS (Issue #24 — @rairewant26)
+   ======================================================== */
+
+.bookmark-btn {
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.85rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bookmark-btn:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.bookmark-btn.bookmarked {
+  border-color: #f59e0b;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+#squadToggleBtn.active {
+  background: #facc15;
+  color: #1e293b;
+  font-weight: 700;
+}
