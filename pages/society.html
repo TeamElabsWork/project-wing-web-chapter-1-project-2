@@ -11,7 +11,9 @@
 
 <body>
   <!-- Pokédex Navigation (Previous / Next Society) -->
-  <nav id="detail-nav"></nav>
+  <nav id="detail-nav">
+    <button type="button" id="detailBookmarkBtn" class="bookmark-btn" aria-label="Save to My Squad">☆ Add to Squad</button>
+  </nav>
 
   <!-- Pokédex Entry Container -->
   <main id="society-detail-container">
@@ -20,6 +22,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/data.js"></script>
+  <script src="../js/storage.js"></script>
   <script src="../js/supabase-client.js"></script>
   <script src="../js/society.js"></script>
 
