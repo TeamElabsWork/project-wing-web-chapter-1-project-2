@@ -47,6 +47,12 @@
     border-color 0.2s ease;
 }
 
+.type-badge::before {
+  content: "●";
+  font-size: 0.85em;
+  line-height: 1;
+}
+
 .type-badge:hover {
   transform: translateY(-1px);
 }
@@ -59,6 +65,11 @@
   box-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
 }
 
+.type-tech::before,
+.type-badge[data-domain="Tech"]::before {
+  content: "⚡";
+}
+
 .type-aiml,
 .type-ai-ml,
 .type-badge[data-domain="AI/ML"] {
@@ -66,6 +77,12 @@
   border-color: #c084fc;
   background-color: rgba(192, 132, 252, 0.12);
   box-shadow: 0 0 12px rgba(192, 132, 252, 0.5);
+}
+
+.type-aiml::before,
+.type-ai-ml::before,
+.type-badge[data-domain="AI/ML"]::before {
+  content: "🧠";
 }
 
 .type-robotics,
@@ -76,6 +93,11 @@
   box-shadow: 0 0 10px rgba(203, 213, 225, 0.4);
 }
 
+.type-robotics::before,
+.type-badge[data-domain="Robotics"]::before {
+  content: "⚙️";
+}
+
 .type-creative,
 .type-badge[data-domain="Creative"] {
   color: #22d3ee;
@@ -84,12 +106,22 @@
   box-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
 }
 
+.type-creative::before,
+.type-badge[data-domain="Creative"]::before {
+  content: "🎨";
+}
+
 .type-sound,
 .type-badge[data-domain="Sound"] {
   color: #818cf8;
   border-color: #818cf8;
   background-color: rgba(129, 140, 248, 0.14);
   box-shadow: 0 0 10px rgba(129, 140, 248, 0.45);
+}
+
+.type-sound::before,
+.type-badge[data-domain="Sound"]::before {
+  content: "🎵";
 }
 
 .type-performing-arts,
@@ -102,12 +134,24 @@
   box-shadow: 0 0 10px rgba(251, 113, 133, 0.45);
 }
 
+.type-performing-arts::before,
+.type-arts::before,
+.type-badge[data-domain="Performing Arts"]::before,
+.type-badge[data-domain="Arts"]::before {
+  content: "🎭";
+}
+
 .type-sports,
 .type-badge[data-domain="Sports"] {
   color: #fb923c;
   border-color: #fb923c;
   background-color: rgba(251, 146, 60, 0.14);
   box-shadow: 0 0 10px rgba(251, 146, 60, 0.45);
+}
+
+.type-sports::before,
+.type-badge[data-domain="Sports"]::before {
+  content: "🏆";
 }
 
 .type-business,
@@ -118,10 +162,20 @@
   box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
 }
 
+.type-business::before,
+.type-badge[data-domain="Business"]::before {
+  content: "💼";
+}
+
 .type-social,
 .type-badge[data-domain="Social"] {
   color: #a3e635;
   border-color: #a3e635;
   background-color: rgba(163, 230, 53, 0.12);
   box-shadow: 0 0 10px rgba(163, 230, 53, 0.45);
+}
+
+.type-social::before,
+.type-badge[data-domain="Social"]::before {
+  content: "🤝";
 }
