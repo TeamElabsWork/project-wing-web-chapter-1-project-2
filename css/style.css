@@ -3,7 +3,6 @@
    To be implemented by assigned team members.
    See Issue specifications for details.
    ======================================================== */
-
 :root {
   --pokedex-red: #e11d48;
   --pokedex-dark-red: #9f1239;
@@ -322,55 +321,4 @@ body {
 }
 
 .footer-col a:hover {
-  color: var(--led-cyan);
-  text-decoration: underline;
-}
-
-a,
-button,
-input,
-select,
-.filter-chip,
-.clear-btn,
-.nav-btn {
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    outline-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-}
-
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--led-cyan);
-  outline-offset: 2px;
-}
-
-@media (max-width: 640px) {
-  .pokedex-header,
-  #header {
-    padding: 14px 16px;
-  }
-
-  .header-container {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .main-container,
-  .pokedex-footer {
-    padding: 18px 16px;
-  }
-
-  .search-bar-wrapper {
-    max-width: 100%;
-  }
-
-  .footer-links {
-    flex-direction: column;
-    gap: 20px;
-  }
-}
+  color: var(--led-
