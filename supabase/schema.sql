@@ -29,12 +29,13 @@ CREATE INDEX IF NOT EXISTS idx_societies_dex ON public.societies(dex_number);
 CREATE INDEX IF NOT EXISTS idx_societies_domain ON public.societies(domain);
 
 -- GIN index used by the society full-text search RPC below.
+-- Uses || + coalesce (IMMUTABLE) instead of concat_ws (STABLE), which Postgres rejects in index expressions.
 CREATE INDEX IF NOT EXISTS idx_societies_search
 ON public.societies
 USING GIN (
     to_tsvector(
         'simple'::regconfig,
-        concat_ws(' ', name, description, domain)
+        coalesce(name, '') || ' ' || coalesce(description, '') || ' ' || coalesce(domain, '')
     )
 );
 
@@ -72,11 +73,11 @@ BEGIN
     WHERE (
         to_tsvector(
             'simple'::regconfig,
-            concat_ws(' ', society.name, society.description, society.domain)
+            coalesce(society.name, '') || ' ' || coalesce(society.description, '') || ' ' || coalesce(society.domain, '')
         ) @@ search_vector_query
         OR to_tsvector(
             'simple'::regconfig,
-            concat_ws(' ', society.name, society.description, society.domain)
+            coalesce(society.name, '') || ' ' || coalesce(society.description, '') || ' ' || coalesce(society.domain, '')
         ) @@ prefix_query
     )
     AND (
@@ -86,11 +87,11 @@ BEGIN
     )
     ORDER BY GREATEST(
         ts_rank_cd(
-            to_tsvector('simple'::regconfig, concat_ws(' ', society.name, society.description, society.domain)),
+            to_tsvector('simple'::regconfig, coalesce(society.name, '') || ' ' || coalesce(society.description, '') || ' ' || coalesce(society.domain, '')),
             search_vector_query
         ),
         ts_rank_cd(
-            to_tsvector('simple'::regconfig, concat_ws(' ', society.name, society.description, society.domain)),
+            to_tsvector('simple'::regconfig, coalesce(society.name, '') || ' ' || coalesce(society.description, '') || ' ' || coalesce(society.domain, '')),
             prefix_query
         )
     ) DESC, society.name ASC;
