@@ -137,6 +137,17 @@ Because the initial version is built with pure HTML5, CSS3, and JavaScript, you 
 - **Frontend Developers ("Up to JS")**: Work inside `index.html`, `pages/`, `css/`, and `js/`. You can use the `SOCIETY_DATA` array in `js/data.js` to see real KIIT society entries immediately!
 - **Fullstack Developers**: Work inside `supabase/` and `js/supabase-client.js`. Execute `supabase/schema.sql` on your Supabase project dashboard to set up the PostgreSQL tables.
 
+### Connecting to Supabase (optional)
+Without configuration the site runs offline on `js/data.js`. To use live data:
+
+1. Copy `js/config.example.js` to `js/config.js` (gitignored).
+2. Fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY` from **Supabase Dashboard → Project Settings → API**.
+3. Reload. The console logs `✓ Supabase Client Initialized`, and `SocietyDexAPI.isLiveMode()` returns `true`.
+
+Only the public **anon** key goes in `js/config.js`. The `service_role` key bypasses Row Level Security and belongs only in a server-side `.env` (see `.env.example`).
+
+Other scripts should reuse the shared client with `SocietyDexAPI.getClient()` instead of calling `supabase.createClient` again. Entity shapes are documented in `js/types.js`: UI code should depend only on the `Society` type.
+
 ### 3. Checking Database Integrity
 The database test script checks Dex number format, required values, stat boundaries, foreign keys and delete cascades, and the configured row-level security (RLS) policies. It uses temporary test records and rolls them back.
 
