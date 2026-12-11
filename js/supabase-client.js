@@ -3,12 +3,15 @@
  * Provides live PostgreSQL data fetching with automatic fallback to data.js
  */
 
+// Config comes from js/config.js (copy js/config.example.js). Legacy window.SUPABASE_* still honoured.
+const RUNTIME_CONFIG = window.SOCIETYDEX_CONFIG || {};
 const SUPABASE_CONFIG = {
-  url: window.SUPABASE_URL || 'https://your-project.supabase.co',
-  anonKey: window.SUPABASE_ANON_KEY || 'your-anon-key'
+  url: RUNTIME_CONFIG.SUPABASE_URL || window.SUPABASE_URL || 'https://your-project.supabase.co',
+  anonKey: RUNTIME_CONFIG.SUPABASE_ANON_KEY || window.SUPABASE_ANON_KEY || 'your-anon-key'
 };
 
-let supabaseClient = null;
+// Singleton: reuse one client across scripts/pages instead of creating several.
+let supabaseClient = window.__societyDexSupabase || null;
 
 function isConfigured() {
   return (
@@ -19,9 +22,12 @@ function isConfigured() {
   );
 }
 
-if (typeof supabase !== 'undefined' && isConfigured()) {
+if (supabaseClient) {
+  // already initialised
+} else if (typeof supabase !== 'undefined' && isConfigured()) {
   try {
     supabaseClient = supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+    window.__societyDexSupabase = supabaseClient;
     console.log('✓ Supabase Client Initialized with live PostgreSQL connection.');
   } catch (err) {
     console.warn('! Supabase initialization skipped, using local data.js dataset:', err.message);
@@ -180,9 +186,13 @@ async function searchSocieties(keyword, domainFilter = null) {
   });
 }
 
+// Alias used by js/auth.js (issue #16); same singleton as SocietyDexAPI.getClient().
+window.supabaseClient = supabaseClient;
+
 window.SocietyDexAPI = {
   getSocieties,
   getSocietyById,
   searchSocieties,
-  isLiveMode: () => canUseLiveDB()
+  isLiveMode: () => canUseLiveDB(),
+  getClient: () => supabaseClient
 };
