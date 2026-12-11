@@ -186,6 +186,9 @@ async function searchSocieties(keyword, domainFilter = null) {
   });
 }
 
+// Alias used by js/auth.js (issue #16); same singleton as SocietyDexAPI.getClient().
+window.supabaseClient = supabaseClient;
+
 window.SocietyDexAPI = {
   getSocieties,
   getSocietyById,
