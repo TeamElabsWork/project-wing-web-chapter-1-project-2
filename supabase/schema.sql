@@ -24,17 +24,17 @@ CREATE TABLE IF NOT EXISTS public.societies (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- Index on dex_number and domain
-CREATE INDEX IF NOT EXISTS idx_societies_dex ON public.societies(dex_number);
+-- The dex_number UNIQUE constraint already provides a B-tree index.
+DROP INDEX IF EXISTS public.idx_societies_dex;
 CREATE INDEX IF NOT EXISTS idx_societies_domain ON public.societies(domain);
 
--- GIN index used by the society full-text search RPC below.
+-- The GIN index and search RPC use the same immutable expression over required fields.
 CREATE INDEX IF NOT EXISTS idx_societies_search
 ON public.societies
 USING GIN (
     to_tsvector(
         'simple'::regconfig,
-        concat_ws(' ', name, description, domain)
+        name || ' ' || description || ' ' || domain
     )
 );
 
@@ -72,11 +72,11 @@ BEGIN
     WHERE (
         to_tsvector(
             'simple'::regconfig,
-            concat_ws(' ', society.name, society.description, society.domain)
+            society.name || ' ' || society.description || ' ' || society.domain
         ) @@ search_vector_query
         OR to_tsvector(
             'simple'::regconfig,
-            concat_ws(' ', society.name, society.description, society.domain)
+            society.name || ' ' || society.description || ' ' || society.domain
         ) @@ prefix_query
     )
     AND (
@@ -86,11 +86,11 @@ BEGIN
     )
     ORDER BY GREATEST(
         ts_rank_cd(
-            to_tsvector('simple'::regconfig, concat_ws(' ', society.name, society.description, society.domain)),
+            to_tsvector('simple'::regconfig, society.name || ' ' || society.description || ' ' || society.domain),
             search_vector_query
         ),
         ts_rank_cd(
-            to_tsvector('simple'::regconfig, concat_ws(' ', society.name, society.description, society.domain)),
+            to_tsvector('simple'::regconfig, society.name || ' ' || society.description || ' ' || society.domain),
             prefix_query
         )
     ) DESC, society.name ASC;
@@ -132,6 +132,9 @@ ALTER TABLE public.society_stats
     ALTER COLUMN innovation SET NOT NULL,
     ALTER COLUMN technical_skill SET NOT NULL;
 
+-- Support stats lookups and cascading deletes while allowing multiple rows per society.
+CREATE INDEX IF NOT EXISTS idx_society_stats_society_id ON public.society_stats(society_id);
+
 -- 3. User Profiles Table (Supabase Auth linked)
 CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -152,12 +155,23 @@ CREATE TABLE IF NOT EXISTS public.society_bookmarks (
 );
 
 -- Row Level Security (RLS) Policies
+BEGIN;
+
 ALTER TABLE public.societies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.society_stats ENABLE ROW LEVEL SECURITY;
 
--- Allow public read access to all societies and stats
-CREATE POLICY "Public societies are viewable by everyone." 
+-- Replace the named policies atomically so repeated setup is safe.
+DROP POLICY IF EXISTS "Public societies are viewable by everyone." ON public.societies;
+CREATE POLICY "Public societies are viewable by everyone."
 ON public.societies FOR SELECT USING (true);
 
-CREATE POLICY "Public society stats are viewable by everyone." 
+DROP POLICY IF EXISTS "Public society stats are viewable by everyone." ON public.society_stats;
+CREATE POLICY "Public society stats are viewable by everyone."
 ON public.society_stats FOR SELECT USING (true);
+
+-- Table privileges and RLS both apply to API requests.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.societies, public.society_stats
+FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.societies, public.society_stats TO anon, authenticated;
+
+COMMIT;
