@@ -162,3 +162,8 @@ ON public.societies FOR SELECT USING (true);
 
 CREATE POLICY "Public society stats are viewable by everyone." 
 ON public.society_stats FOR SELECT USING (true);
+
+-- Private tables: enable RLS with no policies so the public anon key can neither
+-- read nor write them. Add per-user policies (auth.uid() = id / user_id) with auth.
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.society_bookmarks ENABLE ROW LEVEL SECURITY;
