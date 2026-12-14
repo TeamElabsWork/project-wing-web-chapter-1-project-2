@@ -11,11 +11,135 @@
 
 <body>
   <!-- Pokédex Navigation (Previous / Next Society) -->
-  <nav id="detail-nav"></nav>
+  <nav id="detail-nav" aria-label="Society navigation">
+    <header class="dex-header">
+      <div class="dex-brand">
+        <span class="dex-lens" aria-hidden="true"></span>
+        <div class="dex-brand-text">
+          <div class="dex-lights" aria-hidden="true">
+            <span class="dex-light red"></span>
+            <span class="dex-light yellow"></span>
+            <span class="dex-light green"></span>
+          </div>
+          <span class="dex-system">SOCIETY DEX</span>
+        </div>
+      </div>
+
+      <div class="dex-controls">
+        <button id="prevSocietyBtn" type="button">&larr; Previous Society</button>
+        <h1 class="dex-title" id="societyTitle" style="margin: 0;">Loading&hellip;</h1>
+        <button id="nextSocietyBtn" type="button">Next Society &rarr;</button>
+      </div>
+
+      <div class="dex-counter" id="dexCounter">#&mdash;</div>
+    </header>
+  </nav>
 
   <!-- Pokédex Entry Container -->
   <main id="society-detail-container">
-    <!-- Pokédex Screen, Info & Stat Bars to be implemented by team -->
+    <section class="pokedex-screen" aria-label="Pokédex society entry">
+
+      <!-- Two-Column Pokédex Screen: Profile | About -->
+      <div class="detail-grid">
+
+        <!-- LEFT COLUMN: Society logo, type badges & meta info -->
+        <article class="society-profile-card" aria-label="Society profile">
+          <div class="profile-top">
+            <span class="dex-number" id="dexNumber">#000</span>
+            <span class="recruitment-badge" id="recruitmentBadge">&mdash;</span>
+          </div>
+
+          <div class="profile-identity">
+            <span class="profile-logo" id="societyLogo" aria-hidden="true">&#128218;</span>
+            <div>
+              <h2 id="societyName">Loading&hellip;</h2>
+              <p class="profile-domain" id="societyDomain">Domain</p>
+            </div>
+          </div>
+
+          <div class="profile-tags" id="typeTags" aria-label="Society domain types"></div>
+
+          <div class="profile-info-grid">
+            <div class="profile-info-card">
+              <small>COORDINATOR</small>
+              <strong id="societyCoordinator">&mdash;</strong>
+            </div>
+            <div class="profile-info-card">
+              <small>FOUNDED</small>
+              <strong id="societyFounded">&mdash;</strong>
+            </div>
+            <div class="profile-info-card">
+              <small>STATUS</small>
+              <strong id="societyStatus">&mdash;</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- RIGHT COLUMN: About, achievements, events & contact -->
+        <section class="society-detail-box" aria-label="About society">
+          <h3 class="profile-section-title">About Society</h3>
+          <p class="profile-description" id="societyAbout">&mdash;</p>
+
+          <div class="profile-achievements">
+            <h3 class="profile-section-title">Key Achievements</h3>
+            <ul id="achievementsList"></ul>
+          </div>
+
+          <div class="profile-achievements">
+            <h3 class="profile-section-title">Upcoming Events</h3>
+            <div class="profile-events" id="eventsContainer"></div>
+          </div>
+
+          <div class="profile-achievements">
+            <h3 class="profile-section-title">Contact</h3>
+            <div class="profile-socials" id="contactContainer"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Society Stats: visual Pokémon-style stat bars -->
+      <section class="stat-analyzer-panel" aria-label="Society stats" style="margin-top: 1.25rem;">
+        <h2>Society Stats</h2>
+        <div class="stat-bar">
+          <div class="stat-row" data-stat="activity">
+            <span class="stat-name">Activity</span>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill"></div>
+            </div>
+            <span class="stat-value">0</span>
+          </div>
+          <div class="stat-row" data-stat="events">
+            <span class="stat-name">Events</span>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill"></div>
+            </div>
+            <span class="stat-value">0</span>
+          </div>
+          <div class="stat-row" data-stat="community">
+            <span class="stat-name">Community</span>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill"></div>
+            </div>
+            <span class="stat-value">0</span>
+          </div>
+          <div class="stat-row" data-stat="innovation">
+            <span class="stat-name">Innovation</span>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill"></div>
+            </div>
+            <span class="stat-value">0</span>
+          </div>
+          <div class="stat-row" data-stat="technicalSkill">
+            <span class="stat-name">Technical Skill</span>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill"></div>
+            </div>
+            <span class="stat-value">0</span>
+          </div>
+        </div>
+      </section>
+
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
