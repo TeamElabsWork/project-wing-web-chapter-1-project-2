@@ -1,0 +1,110 @@
+-- ========================================================
+-- KIIT SOCIETYDEX — SUPABASE SEED & VERIFICATION SQL
+-- Run in the Supabase SQL Editor after applying supabase/schema.sql.
+-- Safe and idempotent: safe to re-run without duplicating rows.
+-- ========================================================
+
+-- 1. Ensure at least one baseline society exists for relation checks
+INSERT INTO public.societies (
+    id, dex_number, name, logo_emoji, domain, types,
+    description, founded_year, coordinator, recruitment_status, contact_email
+)
+VALUES (
+    '001',
+    '#001',
+    'Web Development Society (eLabs)',
+    '💻',
+    'Coding',
+    ARRAY['Tech'],
+    'The premier full-stack web and app engineering society of KIIT.',
+    2018,
+    'Ayush Sinha',
+    'Recruiting',
+    'elabs@kiit.ac.in'
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- 2. Optional sample roster & bookmark seed using existing auth.users rows
+--    Skipped gracefully if no Supabase Auth users have signed up yet.
+DO $$
+DECLARE
+    sample_users UUID[];
+BEGIN
+    SELECT ARRAY(
+        SELECT id FROM auth.users ORDER BY created_at ASC LIMIT 3
+    ) INTO sample_users;
+
+    IF array_length(sample_users, 1) IS NULL THEN
+        RAISE NOTICE 'No auth.users rows found; skipping sample society_members and society_bookmarks inserts.';
+        RETURN;
+    END IF;
+
+    -- Sample bookmark for the first user
+    INSERT INTO public.society_bookmarks (user_id, society_id)
+    VALUES (sample_users[1], '001')
+    ON CONFLICT (user_id, society_id) DO NOTHING;
+
+    -- Sample roster roles for up to 3 existing users
+    INSERT INTO public.society_members (society_id, user_id, role)
+    VALUES ('001', sample_users[1], 'coordinator')
+    ON CONFLICT (society_id, user_id) DO NOTHING;
+
+    IF array_length(sample_users, 1) >= 2 THEN
+        INSERT INTO public.society_members (society_id, user_id, role)
+        VALUES ('001', sample_users[2], 'core_team')
+        ON CONFLICT (society_id, user_id) DO NOTHING;
+    END IF;
+
+    IF array_length(sample_users, 1) >= 3 THEN
+        INSERT INTO public.society_members (society_id, user_id, role)
+        VALUES ('001', sample_users[3], 'member')
+        ON CONFLICT (society_id, user_id) DO NOTHING;
+    END IF;
+END;
+$$;
+
+-- 3. Verification Queries (read-only)
+
+-- Verify column types match societies(id) cleanly
+SELECT table_name, column_name, data_type, character_maximum_length, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name IN ('societies', 'society_bookmarks', 'society_members')
+  AND column_name IN ('id', 'user_id', 'society_id', 'role')
+ORDER BY table_name, ordinal_position;
+
+-- Verify constraints (PK, UNIQUE, CHECK, FK) on society_bookmarks and society_members
+SELECT
+    conrelid::regclass AS table_name,
+    conname AS constraint_name,
+    contype AS constraint_type,
+    pg_get_constraintdef(oid) AS definition
+FROM pg_constraint
+WHERE conrelid IN (
+    'public.society_bookmarks'::regclass,
+    'public.society_members'::regclass
+)
+ORDER BY table_name::text, contype, conname;
+
+-- Verify RLS is enabled on both tables
+SELECT
+    c.relname AS table_name,
+    c.relrowsecurity AS rls_enabled
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relname IN ('society_bookmarks', 'society_members')
+ORDER BY c.relname;
+
+-- Verify RLS policies on society_bookmarks and society_members
+SELECT
+    tablename,
+    policyname,
+    cmd,
+    roles,
+    qual,
+    with_check
+FROM pg_policies
+WHERE schemaname = 'public'
+  AND tablename IN ('society_bookmarks', 'society_members')
+ORDER BY tablename, cmd, policyname;
