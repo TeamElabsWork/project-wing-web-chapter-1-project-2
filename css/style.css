@@ -210,6 +210,11 @@ body {
   outline-offset: 2px;
 }
 
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .search-input::placeholder {
   color: var(--text-muted);
 }
@@ -321,4 +326,457 @@ body {
 }
 
 .footer-col a:hover {
-  color: var(--led-
+  color: var(--led-cyan);
+}
+
+/* ================= ACCESSIBLE HAMBURGER & MOBILE DRAWER ================= */
+[hidden] {
+  display: none !important;
+}
+
+body.nav-drawer-open {
+  overflow: hidden;
+}
+
+.nav-btn,
+.filter-chip,
+.clear-btn,
+.footer-col a {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.brand-logo:focus-visible,
+.nav-btn:focus-visible,
+.filter-chip:focus-visible,
+.clear-btn:focus-visible,
+.footer-col a:focus-visible,
+.hamburger-btn:focus-visible,
+.drawer-close-btn:focus-visible,
+.drawer-link:focus-visible {
+  outline: 2px solid var(--led-cyan);
+  outline-offset: 2px;
+}
+
+.brand-logo:focus-visible {
+  border-radius: 8px;
+}
+
+.hamburger-btn {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  background-color: var(--bg-slate);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.hamburger-btn:hover {
+  background-color: var(--bg-card);
+  border-color: var(--led-cyan);
+}
+
+.hamburger-line {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--text-main);
+}
+
+.nav-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background-color: rgba(9, 9, 11, 0.72);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.26s ease;
+}
+
+.nav-drawer-backdrop.is-open {
+  opacity: 1;
+}
+
+.mobile-nav-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: min(85vw, 320px);
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background-color: var(--bg-slate);
+  color: var(--text-main);
+  border-left: 3px solid var(--pokedex-red);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.65);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.28s;
+}
+
+.mobile-nav-drawer.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: linear-gradient(
+    135deg,
+    var(--pokedex-red),
+    var(--pokedex-dark-red)
+  );
+  border-bottom: 3px solid var(--bg-dark);
+  flex-shrink: 0;
+}
+
+.drawer-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.drawer-led {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: radial-gradient(circle at 30% 30%, #bae6fd, var(--led-cyan));
+  box-shadow: 0 0 8px var(--led-cyan);
+  flex-shrink: 0;
+}
+
+.drawer-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.drawer-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: var(--bg-slate);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.drawer-close-btn:hover {
+  background-color: var(--bg-card);
+  border-color: var(--led-cyan);
+}
+
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 16px 24px;
+}
+
+.drawer-squad-slot:empty {
+  display: none;
+}
+
+.mobile-nav-drawer .nav-btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+
+.drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.drawer-section-title {
+  margin: 0 0 8px;
+  padding: 0 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.drawer-link:hover {
+  border-color: var(--pokedex-red);
+  color: #ffffff;
+}
+
+/* ================= RESPONSIVE BREAKPOINTS ================= */
+@media (min-width: 769px) {
+  .mobile-nav-drawer,
+  .nav-drawer-backdrop {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .pokedex-header,
+  #header {
+    padding: 12px 16px;
+  }
+
+  .header-container {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .pokedex-leds {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .led-cyan-pulse {
+    width: 36px;
+    height: 36px;
+    border-width: 2px;
+  }
+
+  .led-status-group {
+    gap: 4px;
+  }
+
+  .led-dot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .brand-logo {
+    flex: 1 1 auto;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .brand-text {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .brand-text h1 {
+    font-size: 1.2rem;
+    line-height: 1.25;
+  }
+
+  .tagline {
+    font-size: 0.78rem;
+    margin-top: 2px;
+  }
+
+  .header-nav {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .hamburger-btn {
+    display: inline-flex;
+  }
+
+  .main-container {
+    padding: 20px 16px;
+  }
+
+  .search-bar-wrapper {
+    max-width: 100%;
+  }
+
+  .search-input {
+    min-height: 44px;
+    padding: 11px 48px 11px 40px;
+  }
+
+  .clear-btn {
+    right: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .filter-chip {
+    min-height: 44px;
+    padding: 8px 14px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .pokedex-footer {
+    margin-top: 36px;
+    padding: 24px 16px;
+  }
+
+  .footer-container {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .footer-links {
+    gap: 24px;
+  }
+
+  .footer-col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .pokedex-header,
+  #header {
+    padding: 12px 14px;
+  }
+
+  .header-container {
+    gap: 10px;
+  }
+
+  .led-cyan-pulse {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-text h1 {
+    font-size: 1.05rem;
+  }
+
+  .tagline {
+    font-size: 0.74rem;
+  }
+
+  .main-container {
+    padding: 16px 14px;
+  }
+
+  .search-section {
+    margin-bottom: 20px;
+  }
+
+  .search-input {
+    font-size: 1rem;
+  }
+
+  .filter-chip {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
+
+  .pokedex-footer {
+    padding: 20px 14px;
+  }
+
+  .footer-links {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .footer-col li {
+    margin-bottom: 2px;
+  }
+}
+
+@media (max-width: 380px) {
+  .led-status-group {
+    display: none;
+  }
+
+  .brand-text h1 {
+    font-size: 0.98rem;
+  }
+
+  .tagline {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .led-cyan-pulse {
+    animation: none;
+  }
+
+  .mobile-nav-drawer,
+  .nav-drawer-backdrop,
+  .hamburger-btn,
+  .drawer-close-btn,
+  .drawer-link,
+  .nav-btn,
+  .filter-chip,
+  .clear-btn,
+  .footer-col a {
+    transition: none;
+  }
+}
