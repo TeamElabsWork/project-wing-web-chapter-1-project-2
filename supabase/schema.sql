@@ -138,10 +138,40 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     name VARCHAR(80) NOT NULL,
     email VARCHAR(120) NOT NULL,
+    role VARCHAR(30) NOT NULL DEFAULT 'student'
+        CONSTRAINT profiles_role_check
+        CHECK (role IN ('student', 'society_coordinator', 'admin')),
     roll_number VARCHAR(20),
     avatar_url TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Upgrade migration for existing profiles tables created before role/RBAC support.
+ALTER TABLE public.profiles
+    ADD COLUMN IF NOT EXISTS role VARCHAR(30) DEFAULT 'student';
+
+UPDATE public.profiles
+SET role = 'student'
+WHERE role IS NULL;
+
+ALTER TABLE public.profiles
+    ALTER COLUMN role SET DEFAULT 'student',
+    ALTER COLUMN role SET NOT NULL;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.profiles'::regclass
+          AND contype = 'c'
+          AND (conname = 'profiles_role_check' OR pg_get_constraintdef(oid) ILIKE '%role%')
+    ) THEN
+        ALTER TABLE public.profiles
+            ADD CONSTRAINT profiles_role_check
+            CHECK (role IN ('student', 'society_coordinator', 'admin'));
+    END IF;
+END;
+$$;
 
 -- 4. Society Memberships / Bookmarks
 CREATE TABLE IF NOT EXISTS public.society_bookmarks (
@@ -155,15 +185,82 @@ CREATE TABLE IF NOT EXISTS public.society_bookmarks (
 -- Row Level Security (RLS) Policies
 ALTER TABLE public.societies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.society_stats ENABLE ROW LEVEL SECURITY;
-
--- Allow public read access to all societies and stats
-CREATE POLICY "Public societies are viewable by everyone." 
-ON public.societies FOR SELECT USING (true);
-
-CREATE POLICY "Public society stats are viewable by everyone." 
-ON public.society_stats FOR SELECT USING (true);
-
--- Private tables: enable RLS with no policies so the public anon key can neither
--- read nor write them. Add per-user policies (auth.uid() = id / user_id) with auth.
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.society_bookmarks ENABLE ROW LEVEL SECURITY;
+
+-- Allow public read access to all societies and stats
+DROP POLICY IF EXISTS "Public societies are viewable by everyone." ON public.societies;
+CREATE POLICY "Public societies are viewable by everyone."
+ON public.societies FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public society stats are viewable by everyone." ON public.society_stats;
+CREATE POLICY "Public society stats are viewable by everyone."
+ON public.society_stats FOR SELECT USING (true);
+
+-- Profiles: users can read, create (as student only), and update their own profile without changing role
+DROP POLICY IF EXISTS "Users can view their own profile." ON public.profiles;
+CREATE POLICY "Users can view their own profile."
+ON public.profiles FOR SELECT USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can update their own profile." ON public.profiles;
+CREATE POLICY "Users can update their own profile."
+ON public.profiles FOR UPDATE
+USING (auth.uid() = id)
+WITH CHECK (
+    auth.uid() = id
+    AND role IS NOT DISTINCT FROM (
+        SELECT p.role FROM public.profiles p WHERE p.id = auth.uid()
+    )
+);
+
+DROP POLICY IF EXISTS "New profiles are created via signup trigger." ON public.profiles;
+CREATE POLICY "New profiles are created via signup trigger."
+ON public.profiles FOR INSERT
+WITH CHECK (auth.uid() = id AND role = 'student');
+
+-- Bookmarks: users can manage only their own bookmarks
+DROP POLICY IF EXISTS "Users can view their own bookmarks." ON public.society_bookmarks;
+CREATE POLICY "Users can view their own bookmarks."
+ON public.society_bookmarks FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can add their own bookmarks." ON public.society_bookmarks;
+CREATE POLICY "Users can add their own bookmarks."
+ON public.society_bookmarks FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can remove their own bookmarks." ON public.society_bookmarks;
+CREATE POLICY "Users can remove their own bookmarks."
+ON public.society_bookmarks FOR DELETE USING (auth.uid() = user_id);
+
+-- ========================================================
+-- TRIGGER: Auto-create a profile row on new user signup
+-- Enforces @kiit.ac.in email domain and always assigns 'student' role;
+-- coordinator/admin roles must be granted via trusted server/SQL operations.
+-- ========================================================
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW.email IS NULL OR lower(btrim(NEW.email)) !~ '^[^[:space:]@]+@kiit\.ac\.in$' THEN
+    RAISE EXCEPTION 'Only @kiit.ac.in email addresses are allowed for signup.';
+  END IF;
+
+  INSERT INTO public.profiles (id, name, email, role, roll_number)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'name', ''),
+    lower(btrim(NEW.email)),
+    'student',
+    NULLIF(btrim(COALESCE(NEW.raw_user_meta_data->>'roll_number', '')), '')
+  );
+  RETURN NEW;
+END;
+$$;
+
+-- Attach the trigger to auth.users
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
