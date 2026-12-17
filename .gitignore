@@ -57,3 +57,9 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+
+
+/scripts/output/society_stats.json
+# Local Supabase runtime config (copy from js/config.example.js)
+js/config.js

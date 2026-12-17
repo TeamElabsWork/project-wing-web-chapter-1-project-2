@@ -137,6 +137,45 @@ Because the initial version is built with pure HTML5, CSS3, and JavaScript, you 
 - **Frontend Developers ("Up to JS")**: Work inside `index.html`, `pages/`, `css/`, and `js/`. You can use the `SOCIETY_DATA` array in `js/data.js` to see real KIIT society entries immediately!
 - **Fullstack Developers**: Work inside `supabase/` and `js/supabase-client.js`. Execute `supabase/schema.sql` on your Supabase project dashboard to set up the PostgreSQL tables.
 
+### Connecting to Supabase (optional)
+Without configuration the site runs offline on `js/data.js`. To use live data:
+
+1. Copy `js/config.example.js` to `js/config.js` (gitignored).
+2. Fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY` from **Supabase Dashboard → Project Settings → API**.
+3. Reload. The console logs `✓ Supabase Client Initialized`, and `SocietyDexAPI.isLiveMode()` returns `true`.
+
+Only the public **anon** key goes in `js/config.js`. The `service_role` key bypasses Row Level Security and belongs only in a server-side `.env` (see `.env.example`).
+
+Other scripts should reuse the shared client with `SocietyDexAPI.getClient()` instead of calling `supabase.createClient` again. Entity shapes are documented in `js/types.js`: UI code should depend only on the `Society` type.
+
+### Protecting a page (login required)
+Add `data-auth-required` to the page's `<body>` and load `js/auth-guard.js` after `js/supabase-client.js`. Visitors without a Supabase session are redirected to `/pages/login.html?callbackUrl=...`. The login page must pass `callbackUrl` through `SocietyDexGuard.safeCallbackUrl()` before redirecting back. The guard only hides pages; access to data is enforced by Row Level Security.
+
+### 3. Checking Database Integrity
+The database test script checks Dex number format, required values, stat boundaries, foreign keys and delete cascades, and the configured row-level security (RLS) policies. It uses temporary test records and rolls them back.
+
+After applying `supabase/schema.sql` to a Supabase database, run from the project folder with `psql` (set `DATABASE_URL` to your database connection string):
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/data_integrity.sql
+```
+
+In PowerShell, use:
+
+```powershell
+psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f .\supabase\tests\data_integrity.sql
+```
+
+The script exits with an error and identifies failed assertions if a check fails. It requires the Supabase `auth` schema and the tables defined by `supabase/schema.sql`.
+### 4. Searching Societies
+The schema creates a PostgreSQL full-text index and the `search_societies(keyword, domain_filter)` RPC. After applying `supabase/schema.sql`, the browser client can call it with an optional exact domain filter:
+
+```js
+const societies = await SocietyDexAPI.searchSocieties('robotics', 'Robotics');
+```
+
+The RPC searches society names, descriptions, and domains, supports unfinished word prefixes, and orders matches by relevance. When Supabase is unavailable or the RPC returns an error, the helper searches the bundled `SOCIETY_DATA` instead.
+
 ---
 
 ## 🌿 Git Collaboration & Pull Request Workflow

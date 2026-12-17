@@ -10,16 +10,28 @@
  * Depends on: supabase-client.js (must be loaded first)
  */
 
-const KIIT_EMAIL_DOMAIN = '@kiit.ac.in';
+const KIIT_EMAIL_REGEX = /^[^\s@]+@kiit\.ac\.in$/i;
+
+/**
+ * Retrieve the initialized Supabase client singleton.
+ * @returns {object|null}
+ */
+function getAuthClient() {
+  if (window.SocietyDexAPI && typeof window.SocietyDexAPI.getClient === 'function') {
+    const apiClient = window.SocietyDexAPI.getClient();
+    if (apiClient) return apiClient;
+  }
+  return window.supabaseClient || null;
+}
 
 /**
  * Validate that an email belongs to the KIIT domain.
  * @param {string} email
- * @returns {boolean} true if the email ends with @kiit.ac.in
+ * @returns {boolean} true if the email is a valid @kiit.ac.in address
  */
 function validateKiitEmail(email) {
   if (!email || typeof email !== 'string') return false;
-  return email.trim().toLowerCase().endsWith(KIIT_EMAIL_DOMAIN);
+  return KIIT_EMAIL_REGEX.test(email.trim());
 }
 
 /**
@@ -34,7 +46,7 @@ function validateKiitEmail(email) {
  * @returns {Promise<{data: object|null, error: string|null}>}
  */
 async function signUpWithEmail(email, password, name, rollNumber) {
-  const client = window.supabaseClient;
+  const client = getAuthClient();
   if (!client) {
     return { data: null, error: 'Supabase client is not initialized. Check your project URL and anon key.' };
   }
@@ -81,9 +93,13 @@ async function signUpWithEmail(email, password, name, rollNumber) {
  * @returns {Promise<{data: object|null, error: string|null}>}
  */
 async function signInWithEmail(email, password) {
-  const client = window.supabaseClient;
+  const client = getAuthClient();
   if (!client) {
     return { data: null, error: 'Supabase client is not initialized.' };
+  }
+
+  if (!email || typeof email !== 'string' || !password) {
+    return { data: null, error: 'Email and password are required.' };
   }
 
   try {
@@ -110,7 +126,7 @@ async function signInWithEmail(email, password) {
  * @returns {Promise<{error: string|null}>}
  */
 async function signOut() {
-  const client = window.supabaseClient;
+  const client = getAuthClient();
   if (!client) {
     return { error: 'Supabase client is not initialized.' };
   }
@@ -135,7 +151,7 @@ async function signOut() {
  * @returns {Promise<{session: object|null, error: string|null}>}
  */
 async function getCurrentSession() {
-  const client = window.supabaseClient;
+  const client = getAuthClient();
   if (!client) {
     return { session: null, error: 'Supabase client is not initialized.' };
   }
@@ -164,38 +180,37 @@ async function getCurrentUser() {
 }
 
 /**
- * Fetch the role of the currently authenticated user from the profiles table.
- * Falls back to the session metadata if the profiles query fails.
+ * Fetch the authoritative role of the currently authenticated user from the profiles table.
+ * Returns null with an error if the profile lookup fails (never trusts editable user_metadata).
  * @returns {Promise<{role: string|null, error: string|null}>}
  */
 async function getCurrentRole() {
-  const client = window.supabaseClient;
-  const { user, error: userError } = await getCurrentUser();
+  const client = getAuthClient();
+  if (!client) {
+    return { role: null, error: 'Supabase client is not initialized.' };
+  }
 
+  const { user, error: userError } = await getCurrentUser();
   if (userError || !user) {
     return { role: null, error: userError || 'No authenticated user.' };
   }
 
-  // Try fetching the authoritative role from the profiles table
-  if (client) {
-    try {
-      const { data, error } = await client
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
+  try {
+    const { data, error } = await client
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
 
-      if (!error && data) {
-        return { role: data.role, error: null };
-      }
-    } catch (err) {
-      console.warn('Profile role lookup failed, falling back to session metadata:', err.message);
+    if (error || !data || !data.role) {
+      return { role: null, error: error?.message || 'User profile role not found.' };
     }
-  }
 
-  // Fallback: read role from the auth session metadata
-  const metaRole = user.user_metadata?.role || 'student';
-  return { role: metaRole, error: null };
+    return { role: data.role, error: null };
+  } catch (err) {
+    console.warn('Profile role lookup failed:', err.message);
+    return { role: null, error: err.message || 'Failed to fetch user role.' };
+  }
 }
 
 /**
@@ -204,7 +219,7 @@ async function getCurrentRole() {
  * @returns {{unsubscribe: function}|null} Subscription handle, or null if client is unavailable.
  */
 function onAuthChange(callback) {
-  const client = window.supabaseClient;
+  const client = getAuthClient();
   if (!client) {
     console.warn('Supabase client is not initialized. Auth state listener not attached.');
     return null;
