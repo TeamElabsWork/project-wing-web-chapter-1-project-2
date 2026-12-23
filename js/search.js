@@ -60,13 +60,17 @@
     const dexStr = String(society.dexNumber || "").toLowerCase();
     const idStr = String(society.id || "").toLowerCase();
     const numericId = parseInt(idStr.replace(/^#/, ""), 10);
-    const numericQuery = /^\d+$/.test(cleanQuery) ? parseInt(cleanQuery, 10) : NaN;
+    const numericQuery = /^\d+$/.test(cleanQuery)
+      ? parseInt(cleanQuery, 10)
+      : NaN;
 
     const dexMatch =
       dexStr.includes(query) ||
       dexStr.includes(cleanQuery) ||
       idStr.includes(cleanQuery) ||
-      (!Number.isNaN(numericId) && !Number.isNaN(numericQuery) && numericId === numericQuery);
+      (!Number.isNaN(numericId) &&
+        !Number.isNaN(numericQuery) &&
+        numericId === numericQuery);
 
     // 3. Domain & Types / Categories (e.g., "coding", "tech", "robotics")
     const domainMatch = (society.domain || "").toLowerCase().includes(query);
@@ -80,7 +84,9 @@
       ? society.events.some((ev) => String(ev).toLowerCase().includes(query))
       : false;
     const achievementsMatch = Array.isArray(society.achievements)
-      ? society.achievements.some((ach) => String(ach).toLowerCase().includes(query))
+      ? society.achievements.some((ach) =>
+          String(ach).toLowerCase().includes(query),
+        )
       : false;
 
     return (
@@ -98,7 +104,7 @@
    * Checks if a society matches the selected domain filter chip.
    */
   function matchesDomain(society, selectedDomain) {
-    if (!selectedDomain || selectedDomain === "All") return true;
+    if (!selectedDomain || selectedDomain === "all") return true;
     const target = selectedDomain.toLowerCase();
 
     const domainMatches = (society.domain || "").toLowerCase() === target;
@@ -116,7 +122,7 @@
     const filtered = societies.filter(
       (society) =>
         matchesQuery(society, searchState.query) &&
-        matchesDomain(society, searchState.domain)
+        matchesDomain(society, searchState.domain),
     );
 
     const sorted = [...filtered];
@@ -157,7 +163,9 @@
     grid.innerHTML = list
       .map((society) => {
         const typesHtml = Array.isArray(society.types)
-          ? society.types.map((t) => `<span class="type-badge">${t}</span>`).join(" ")
+          ? society.types
+              .map((t) => `<span class="type-badge">${t}</span>`)
+              .join(" ")
           : "";
         return `
           <article class="society-card" data-id="${society.id || ""}">
@@ -229,7 +237,7 @@
           >
             ${domain}
           </button>
-        `
+        `,
       )
       .join("");
 
@@ -262,7 +270,9 @@
 
     const searchInput = document.getElementById("searchInput");
     const sortSelect = document.getElementById("sortSelect");
-    const domainChips = document.querySelectorAll(".domain-chip, [data-domain]");
+    const domainChips = document.querySelectorAll(
+      ".domain-chip, [data-domain]",
+    );
 
     // 1. Debounced (150ms) real-time search on #searchInput
     if (searchInput) {
@@ -297,7 +307,9 @@
 
     // Initial render
     updateResults();
-    console.log("SocietyDex search.js initialized and listening on #searchInput.");
+    console.log(
+      "SocietyDex search.js initialized and listening on #searchInput.",
+    );
   }
 
   // Expose API globally so app.js or tests can reuse it
