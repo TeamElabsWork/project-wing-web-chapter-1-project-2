@@ -11,3 +11,57 @@
 .society-card {
   /* To be implemented: Pokédex collectible card style */
 }
+
+/* ========================================================
+   BOOKMARKS & "MY SQUAD" CONTROLS (Issue #24 — @rairewant26)
+   ======================================================== */
+
+.bookmark-btn {
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.85rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bookmark-btn:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.bookmark-btn.bookmarked {
+  border-color: #f59e0b;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+#squadToggleBtn.active {
+  background: #facc15;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.btn-bookmark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 36px; height: 36px; min-width: 36px;
+  padding: 0; font-size: 0; cursor: pointer;
+  border: 2px solid #a1a1aa; border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 4px, #a1a1aa 4px 6px, transparent 6.5px),
+    linear-gradient(transparent 46%, #a1a1aa 46% 54%, transparent 54%);
+}
+.btn-bookmark[aria-pressed="true"] {
+  border-color: #f4f4f5;
+  background:
+    radial-gradient(circle, #fff 0 4px, #09090b 4px 6px, transparent 6.5px),
+    linear-gradient(#e11d48 46%, #09090b 46% 54%, #fff 54%);
+  box-shadow: 0 0 10px 2px #e11d48;
+}
+.squad-empty::before { content: "🎒"; font-size: 64px; }
