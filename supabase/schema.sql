@@ -197,7 +197,7 @@ DROP POLICY IF EXISTS "Public society stats are viewable by everyone." ON public
 CREATE POLICY "Public society stats are viewable by everyone."
 ON public.society_stats FOR SELECT USING (true);
 
--- Profiles: users can read, create (as student only), and update their own profile without changing role
+-- Profiles: users can read, create (as student only), and update their own editable profile columns
 DROP POLICY IF EXISTS "Users can view their own profile." ON public.profiles;
 CREATE POLICY "Users can view their own profile."
 ON public.profiles FOR SELECT USING (auth.uid() = id);
@@ -206,12 +206,11 @@ DROP POLICY IF EXISTS "Users can update their own profile." ON public.profiles;
 CREATE POLICY "Users can update their own profile."
 ON public.profiles FOR UPDATE
 USING (auth.uid() = id)
-WITH CHECK (
-    auth.uid() = id
-    AND role IS NOT DISTINCT FROM (
-        SELECT p.role FROM public.profiles p WHERE p.id = auth.uid()
-    )
-);
+WITH CHECK (auth.uid() = id);
+
+-- Restrict client updates to editable columns only so role and created_at cannot be modified
+REVOKE UPDATE ON public.profiles FROM authenticated;
+GRANT UPDATE (name, email, roll_number, avatar_url) ON public.profiles TO authenticated;
 
 DROP POLICY IF EXISTS "New profiles are created via signup trigger." ON public.profiles;
 CREATE POLICY "New profiles are created via signup trigger."
