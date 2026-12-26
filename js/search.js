@@ -98,7 +98,7 @@
    * Checks if a society matches the selected domain filter chip.
    */
   function matchesDomain(society, selectedDomain) {
-    if (!selectedDomain || selectedDomain === "All") return true;
+    if (!selectedDomain || selectedDomain.toLowerCase() === "all") return true;
     const target = selectedDomain.toLowerCase();
 
     const domainMatches = (society.domain || "").toLowerCase() === target;
@@ -146,7 +146,7 @@
    * Fallback card renderer used ONLY if app.js hasn't defined window.renderSocieties yet.
    */
   function fallbackRenderSocieties(list) {
-    const grid = document.getElementById("society-grid");
+    const grid = document.getElementById("societyGrid");
     if (!grid) return;
 
     if (!list.length) {

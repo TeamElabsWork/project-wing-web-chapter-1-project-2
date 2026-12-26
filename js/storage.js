@@ -7,7 +7,7 @@
  * - Toggle "⭐ My Squad" filter view (#squadToggleBtn) and update counter badge (#squadCount)
  */
 
-const SQUAD_STORAGE_KEY = "societydex_my_squad";
+const SQUAD_STORAGE_KEY = "kiit_societydex_bookmarks";
 let isSquadFilterActive = false;
 
 // Helper: find whichever grid ID is present in the DOM (#societyGrid or #society-grid)
@@ -126,8 +126,8 @@ function attachBookmarkButtonsToCards() {
 
     const saved = isBookmarked(id);
     const btn = document.createElement("button");
+    btn.className = `bookmark-btn btn-bookmark${saved ? " bookmarked" : ""}`;
     btn.type = "button";
-    btn.className = `bookmark-btn${saved ? " bookmarked" : ""}`;
     btn.dataset.id = id;
     btn.setAttribute("aria-label", "Save society to My Squad");
     btn.setAttribute("aria-pressed", String(saved));
@@ -162,8 +162,13 @@ function applySquadFilter() {
   });
 
   if (emptyState) {
-    emptyState.hidden = visibleCount > 0;
-  }
+  const noSquad = isSquadFilterActive && savedIds.length === 0;
+  emptyState.querySelector("p").textContent = noSquad
+    ? "Your Pokédex Bag is empty! Click the Pokéball icon on any society to recruit it to your squad."
+    : "No societies found matching your search. Try another keyword or domain!";
+  emptyState.classList.toggle("squad-empty", noSquad);
+  emptyState.hidden = visibleCount > 0;
+ }
 }
 
 // Observe dynamic card renders and handle .bookmark-btn clicks via event delegation
@@ -230,6 +235,7 @@ function initDetailBookmarkButton() {
   }
 
   detailBtn.dataset.id = id;
+  detailBtn.classList.add("bookmark-btn", "btn-bookmark");
   syncAllBookmarkButtons();
 
   detailBtn.addEventListener("click", (e) => {
