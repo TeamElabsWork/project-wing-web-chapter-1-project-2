@@ -217,13 +217,43 @@ SELECT pg_temp.assert_true(
     )
 );
 SELECT pg_temp.assert_true(
-    'Bookmarks foreign keys cascade on profile and society delete',
+    'Bookmarks foreign keys cascade on auth user and society delete',
     (
         SELECT count(*) = 2 FROM pg_constraint c
         WHERE c.conrelid = 'public.society_bookmarks'::regclass
-          AND c.confrelid IN ('public.profiles'::regclass, 'public.societies'::regclass)
+          AND c.confrelid IN ('auth.users'::regclass, 'public.societies'::regclass)
           AND c.contype = 'f' AND c.confdeltype = 'c'
     )
+);
+SELECT pg_temp.assert_true(
+    'Society members primary key',
+    EXISTS (
+        SELECT 1 FROM pg_constraint c
+        WHERE c.conrelid = 'public.society_members'::regclass AND c.contype = 'p'
+    )
+);
+SELECT pg_temp.assert_true(
+    'Society members society and user pair is unique',
+    EXISTS (
+        SELECT 1 FROM pg_constraint c
+        WHERE c.conrelid = 'public.society_members'::regclass AND c.contype = 'u'
+          AND pg_get_constraintdef(c.oid) = 'UNIQUE (society_id, user_id)'
+    )
+);
+SELECT pg_temp.assert_true(
+    'Society members foreign keys cascade on society and auth user delete',
+    (
+        SELECT count(*) = 2 FROM pg_constraint c
+        WHERE c.conrelid = 'public.society_members'::regclass
+          AND c.confrelid IN ('public.societies'::regclass, 'auth.users'::regclass)
+          AND c.contype = 'f' AND c.confdeltype = 'c'
+    )
+);
+SELECT pg_temp.assert_rejected(
+    'Reject invalid society_members role',
+    $sql$INSERT INTO public.society_members (society_id, user_id, role)
+         VALUES ('test001', '00000000-0000-0000-0000-000000000000', 'invalid_role')$sql$,
+    ARRAY['23514']
 );
 
 SELECT pg_temp.assert_true(
@@ -265,19 +295,29 @@ SELECT pg_temp.assert_true(
         SELECT 1
         FROM pg_attribute a
         WHERE a.attrelid = 'public.society_bookmarks'::regclass
-          AND a.attname = ANY (ARRAY['id', 'created_at'])
+          AND a.attname = ANY (ARRAY['id', 'user_id', 'society_id', 'created_at'])
+          AND a.attnotnull = FALSE
+    )
+);
+SELECT pg_temp.assert_true(
+    'Required society_members fields are NOT NULL',
+    NOT EXISTS (
+        SELECT 1
+        FROM pg_attribute a
+        WHERE a.attrelid = 'public.society_members'::regclass
+          AND a.attname = ANY (ARRAY['id', 'society_id', 'user_id', 'role', 'joined_at'])
           AND a.attnotnull = FALSE
     )
 );
 
--- Verify RLS is enabled and each existing public-read policy is present.
+-- Verify RLS is enabled and expected policies are present.
 SELECT pg_temp.assert_true(
-    'RLS enabled on societies and stats',
+    'RLS enabled on societies, stats, bookmarks, and members',
     (
-        SELECT count(*) = 2 FROM pg_class c
+        SELECT count(*) = 4 FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public'
-          AND c.relname IN ('societies', 'society_stats')
+          AND c.relname IN ('societies', 'society_stats', 'society_bookmarks', 'society_members')
           AND c.relrowsecurity
     )
 );
@@ -297,6 +337,29 @@ SELECT pg_temp.assert_true(
         SELECT 1 FROM pg_policies p
         WHERE p.schemaname = 'public' AND p.tablename = 'society_stats'
           AND p.policyname = 'Public society stats are viewable by everyone.'
+          AND p.cmd = 'SELECT' AND p.qual = 'true'
+          AND 'public' = ANY (p.roles)
+    )
+);
+SELECT pg_temp.assert_true(
+    'Bookmarks per-user SELECT/INSERT/DELETE policies for authenticated users',
+    (
+        SELECT count(*) = 3 FROM pg_policies p
+        WHERE p.schemaname = 'public' AND p.tablename = 'society_bookmarks'
+          AND p.cmd IN ('SELECT', 'INSERT', 'DELETE')
+          AND 'authenticated' = ANY (p.roles)
+          AND (
+              (p.cmd IN ('SELECT', 'DELETE') AND p.qual LIKE '%auth.uid()%user_id%')
+              OR (p.cmd = 'INSERT' AND p.with_check LIKE '%auth.uid()%user_id%')
+          )
+    )
+);
+SELECT pg_temp.assert_true(
+    'Society members public read policy',
+    EXISTS (
+        SELECT 1 FROM pg_policies p
+        WHERE p.schemaname = 'public' AND p.tablename = 'society_members'
+          AND p.policyname = 'Public society members are viewable by everyone.'
           AND p.cmd = 'SELECT' AND p.qual = 'true'
           AND 'public' = ANY (p.roles)
     )

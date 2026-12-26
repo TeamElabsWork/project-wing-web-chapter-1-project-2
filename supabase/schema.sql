@@ -143,27 +143,111 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 4. Society Memberships / Bookmarks
+-- 4. Society Bookmarks Table (Student Saved Societies)
 CREATE TABLE IF NOT EXISTS public.society_bookmarks (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
-    society_id VARCHAR(10) REFERENCES public.societies(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    society_id VARCHAR(10) NOT NULL REFERENCES public.societies(id) ON DELETE CASCADE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     UNIQUE(user_id, society_id)
 );
+
+-- Idempotent migration for databases created before user_id referenced auth.users(id)
+DO $$
+DECLARE
+    legacy_fk_name TEXT;
+BEGIN
+    SELECT c.conname INTO legacy_fk_name
+    FROM pg_constraint c
+    WHERE c.conrelid = 'public.society_bookmarks'::regclass
+      AND c.confrelid = 'public.profiles'::regclass
+      AND c.contype = 'f'
+    LIMIT 1;
+
+    IF legacy_fk_name IS NOT NULL THEN
+        EXECUTE format(
+            'ALTER TABLE public.society_bookmarks DROP CONSTRAINT %I',
+            legacy_fk_name
+        );
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint c
+        WHERE c.conrelid = 'public.society_bookmarks'::regclass
+          AND c.confrelid = 'auth.users'::regclass
+          AND c.contype = 'f'
+    ) THEN
+        ALTER TABLE public.society_bookmarks
+            ADD CONSTRAINT society_bookmarks_user_id_fkey
+            FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+    END IF;
+END;
+$$;
+
+ALTER TABLE public.society_bookmarks
+    ALTER COLUMN user_id SET NOT NULL,
+    ALTER COLUMN society_id SET NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_society_bookmarks_user_id ON public.society_bookmarks(user_id);
+CREATE INDEX IF NOT EXISTS idx_society_bookmarks_society_id ON public.society_bookmarks(society_id);
+
+-- 5. Society Members Table (Society Roster)
+CREATE TABLE IF NOT EXISTS public.society_members (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    society_id VARCHAR(10) NOT NULL REFERENCES public.societies(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    role VARCHAR(20) NOT NULL DEFAULT 'member'
+        CONSTRAINT society_members_role_check
+        CHECK (role IN ('coordinator', 'core_team', 'member')),
+    joined_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE(society_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_society_members_society_id ON public.society_members(society_id);
+CREATE INDEX IF NOT EXISTS idx_society_members_user_id ON public.society_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_society_members_role ON public.society_members(role);
 
 -- Row Level Security (RLS) Policies
 ALTER TABLE public.societies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.society_stats ENABLE ROW LEVEL SECURITY;
 
 -- Allow public read access to all societies and stats
-CREATE POLICY "Public societies are viewable by everyone." 
+DROP POLICY IF EXISTS "Public societies are viewable by everyone." ON public.societies;
+CREATE POLICY "Public societies are viewable by everyone."
 ON public.societies FOR SELECT USING (true);
 
-CREATE POLICY "Public society stats are viewable by everyone." 
+DROP POLICY IF EXISTS "Public society stats are viewable by everyone." ON public.society_stats;
+CREATE POLICY "Public society stats are viewable by everyone."
 ON public.society_stats FOR SELECT USING (true);
 
--- Private tables: enable RLS with no policies so the public anon key can neither
--- read nor write them. Add per-user policies (auth.uid() = id / user_id) with auth.
+-- Private table: enable RLS with no policies so the public anon key can neither
+-- read nor write profiles until per-user policies are added with auth.
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+-- Bookmarks RLS: authenticated users can only SELECT, INSERT, and DELETE their own bookmarks
 ALTER TABLE public.society_bookmarks ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can view their own bookmarks." ON public.society_bookmarks;
+CREATE POLICY "Users can view their own bookmarks."
+ON public.society_bookmarks FOR SELECT
+TO authenticated
+USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can insert their own bookmarks." ON public.society_bookmarks;
+CREATE POLICY "Users can insert their own bookmarks."
+ON public.society_bookmarks FOR INSERT
+TO authenticated
+WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can delete their own bookmarks." ON public.society_bookmarks;
+CREATE POLICY "Users can delete their own bookmarks."
+ON public.society_bookmarks FOR DELETE
+TO authenticated
+USING (auth.uid() = user_id);
+
+-- Society Members RLS: public read access so society rosters are viewable
+ALTER TABLE public.society_members ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public society members are viewable by everyone." ON public.society_members;
+CREATE POLICY "Public society members are viewable by everyone."
+ON public.society_members FOR SELECT USING (true);
