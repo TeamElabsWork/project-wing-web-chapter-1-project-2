@@ -726,6 +726,18 @@
     transition: none;
   }
 
+  .stat-row,
+  .society-profile-card,
+  .stat-analyzer-panel {
+    transform: none;
+  }
+
+  .society-profile-card::after,
+  .stat-analyzer-panel::after {
+    transform: none;
+    transition: none;
+  }
+
   .stat-bar-fill::before {
     animation: none;
   }
