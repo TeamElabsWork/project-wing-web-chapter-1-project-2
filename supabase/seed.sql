@@ -22,16 +22,27 @@ VALUES (
     'Recruiting',
     'elabs@kiit.ac.in'
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- 2. Optional dev-only sample roster & bookmark seed for dedicated fixture users
 --    Only targets explicit fixture emails so real auth.users accounts are never modified.
 DO $$
 DECLARE
+    sample_society_id VARCHAR(10);
     coord_user_id UUID;
     core_user_id UUID;
     member_user_id UUID;
 BEGIN
+    SELECT id INTO sample_society_id
+    FROM public.societies
+    WHERE id = '001' OR dex_number = '#001'
+    ORDER BY (id = '001') DESC, (dex_number = '#001') DESC
+    LIMIT 1;
+
+    IF sample_society_id IS NULL THEN
+        RAISE EXCEPTION 'Unable to resolve the baseline society for seed data.';
+    END IF;
+
     SELECT id INTO coord_user_id
     FROM auth.users
     WHERE email = 'coordinator@seed.societydex.local'
@@ -54,23 +65,23 @@ BEGIN
 
     IF coord_user_id IS NOT NULL THEN
         INSERT INTO public.society_bookmarks (user_id, society_id)
-        VALUES (coord_user_id, '001')
+        VALUES (coord_user_id, sample_society_id)
         ON CONFLICT (user_id, society_id) DO NOTHING;
 
         INSERT INTO public.society_members (society_id, user_id, role)
-        VALUES ('001', coord_user_id, 'coordinator')
+        VALUES (sample_society_id, coord_user_id, 'coordinator')
         ON CONFLICT (society_id, user_id) DO NOTHING;
     END IF;
 
     IF core_user_id IS NOT NULL THEN
         INSERT INTO public.society_members (society_id, user_id, role)
-        VALUES ('001', core_user_id, 'core_team')
+        VALUES (sample_society_id, core_user_id, 'core_team')
         ON CONFLICT (society_id, user_id) DO NOTHING;
     END IF;
 
     IF member_user_id IS NOT NULL THEN
         INSERT INTO public.society_members (society_id, user_id, role)
-        VALUES ('001', member_user_id, 'member')
+        VALUES (sample_society_id, member_user_id, 'member')
         ON CONFLICT (society_id, user_id) DO NOTHING;
     END IF;
 END;

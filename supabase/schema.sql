@@ -126,9 +126,12 @@ BEGIN
             CHECK (dex_number ~ '^#[0-9]{3}$' AND char_length(dex_number) = 4);
     END IF;
 
+    -- Older schemas allowed arbitrary values; normalize them before enforcing
+    -- the current status set so existing databases can be upgraded safely.
     UPDATE public.societies
     SET recruitment_status = 'Closed'
-    WHERE recruitment_status IS NULL;
+    WHERE recruitment_status IS NULL
+       OR recruitment_status NOT IN ('Recruiting', 'Open', 'Closed', 'Opening Soon');
 
     ALTER TABLE public.societies
         ALTER COLUMN recruitment_status SET DEFAULT 'Closed',
