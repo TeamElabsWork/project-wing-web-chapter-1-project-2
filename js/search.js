@@ -12,16 +12,12 @@
 (function () {
   "use strict";
 
-  // Current filter state
   const searchState = {
     query: "",
     domain: "All",
     sortBy: "dex-asc",
   };
 
-  /**
-   * Debounce helper: waits `delay` ms after the last keystroke before running `fn`.
-   */
   function debounce(fn, delay = 150) {
     let timerId = null;
     return function (...args) {
@@ -30,88 +26,54 @@
     };
   }
 
-  /**
-   * Returns the master society list (supports global SOCIETY_DATA or window.SOCIETY_DATA).
-   */
   function getAllSocieties() {
     if (typeof SOCIETY_DATA !== "undefined" && Array.isArray(SOCIETY_DATA)) {
       return SOCIETY_DATA;
     }
-    if (Array.isArray(window.SOCIETY_DATA)) {
-      return window.SOCIETY_DATA;
-    }
-    return [];
+    return Array.isArray(window.SOCIETY_DATA) ? window.SOCIETY_DATA : [];
   }
 
-  /**
-   * Checks if a single society matches the user's search query.
-   * Matches against: Name, Dex Number (#001, 001, #1, 1), Domain, Types, Description, and Keywords.
-   */
   function matchesQuery(society, rawQuery) {
     const query = rawQuery.trim().toLowerCase();
     if (!query) return true;
 
-    const cleanQuery = query.replace(/^#/, ""); // Turns "#003" or "#3" into "003" or "3"
+    const cleanQuery = query.replace(/^#/, "");
+    const includes = (value, term = query) => String(value || "").toLowerCase().includes(term);
+    const anyIncludes = (list) => Array.isArray(list) && list.some((item) => includes(item));
 
-    // 1. Society Name (case-insensitive substring match)
-    const nameMatch = (society.name || "").toLowerCase().includes(query);
-
-    // 2. Dex Number (handles "001", "#001", "1", "#1", "003", etc.)
-    const dexStr = String(society.dexNumber || "").toLowerCase();
-    const idStr = String(society.id || "").toLowerCase();
-    const numericId = parseInt(idStr.replace(/^#/, ""), 10);
+    const numericId = parseInt(String(society.id || "").replace(/^#/, ""), 10);
     const numericQuery = /^\d+$/.test(cleanQuery) ? parseInt(cleanQuery, 10) : NaN;
 
+    // "#" alone leaves cleanQuery empty, so don't let it match every ID
     const dexMatch =
-      dexStr.includes(query) ||
-      dexStr.includes(cleanQuery) ||
-      idStr.includes(cleanQuery) ||
-      (!Number.isNaN(numericId) && !Number.isNaN(numericQuery) && numericId === numericQuery);
-
-    // 3. Domain & Types / Categories (e.g., "coding", "tech", "robotics")
-    const domainMatch = (society.domain || "").toLowerCase().includes(query);
-    const typesMatch = Array.isArray(society.types)
-      ? society.types.some((type) => String(type).toLowerCase().includes(query))
-      : false;
-
-    // 4. Description & Keywords (events, achievements, coordinator)
-    const descMatch = (society.description || "").toLowerCase().includes(query);
-    const eventsMatch = Array.isArray(society.events)
-      ? society.events.some((ev) => String(ev).toLowerCase().includes(query))
-      : false;
-    const achievementsMatch = Array.isArray(society.achievements)
-      ? society.achievements.some((ach) => String(ach).toLowerCase().includes(query))
-      : false;
+      includes(society.dexNumber) ||
+      (cleanQuery !== "" &&
+        (includes(society.dexNumber, cleanQuery) || includes(society.id, cleanQuery))) ||
+      numericId === numericQuery;
 
     return (
-      nameMatch ||
+      includes(society.name) ||
       dexMatch ||
-      domainMatch ||
-      typesMatch ||
-      descMatch ||
-      eventsMatch ||
-      achievementsMatch
+      includes(society.domain) ||
+      anyIncludes(society.types) ||
+      includes(society.description) ||
+      anyIncludes(society.events) ||
+      anyIncludes(society.achievements) ||
+      includes(society.coordinator)
     );
   }
 
-  /**
-   * Checks if a society matches the selected domain filter chip.
-   */
   function matchesDomain(society, selectedDomain) {
     if (!selectedDomain || selectedDomain.toLowerCase() === "all") return true;
     const target = selectedDomain.toLowerCase();
 
-    const domainMatches = (society.domain || "").toLowerCase() === target;
-    const typesMatch = Array.isArray(society.types)
-      ? society.types.some((t) => String(t).toLowerCase() === target)
-      : false;
-
-    return domainMatches || typesMatch;
+    return (
+      (society.domain || "").toLowerCase() === target ||
+      (Array.isArray(society.types) &&
+        society.types.some((t) => String(t).toLowerCase() === target))
+    );
   }
 
-  /**
-   * Filters and sorts the society list based on current searchState.
-   */
   function filterSocieties(societies = getAllSocieties()) {
     const filtered = societies.filter(
       (society) =>
@@ -119,69 +81,74 @@
         matchesDomain(society, searchState.domain)
     );
 
-    const sorted = [...filtered];
-    sorted.sort((a, b) => {
-      const idA = parseInt(String(a.id || "0").replace(/^#/, ""), 10) || 0;
-      const idB = parseInt(String(b.id || "0").replace(/^#/, ""), 10) || 0;
-      const nameA = (a.name || "").toLowerCase();
-      const nameB = (b.name || "").toLowerCase();
+    const num = (s) => parseInt(String(s.id || "0").replace(/^#/, ""), 10) || 0;
+    const name = (s) => (s.name || "").toLowerCase();
+    const sorters = {
+      "dex-asc": (a, b) => num(a) - num(b),
+      "dex-desc": (a, b) => num(b) - num(a),
+      "name-asc": (a, b) => name(a).localeCompare(name(b)),
+      "name-desc": (a, b) => name(b).localeCompare(name(a)),
+    };
 
-      switch (searchState.sortBy) {
-        case "dex-desc":
-          return idB - idA;
-        case "name-asc":
-          return nameA.localeCompare(nameB);
-        case "name-desc":
-          return nameB.localeCompare(nameA);
-        case "dex-asc":
-        default:
-          return idA - idB;
-      }
-    });
-
-    return sorted;
+    return filtered.sort(sorters[searchState.sortBy] || sorters["dex-asc"]);
   }
 
-  /**
-   * Fallback card renderer used ONLY if app.js hasn't defined window.renderSocieties yet.
-   */
+  // Creates an element and sets its text safely (never parsed as HTML)
+  function createElement(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function createCard(society) {
+    const card = createElement("article", "society-card");
+    card.dataset.id = society.id || "";
+
+    const header = createElement("div", "card-header");
+    header.append(
+      createElement("span", "dex-number", society.dexNumber || `#${society.id || ""}`),
+      createElement("span", "society-emoji", society.logoEmoji || "🏛️")
+    );
+
+    const types = createElement("div", "society-types");
+    (Array.isArray(society.types) ? society.types : []).forEach((type) => {
+      types.append(createElement("span", "type-badge", type), " ");
+    });
+
+    const domain = createElement("p", "society-domain");
+    domain.append(createElement("strong", "", "Domain:"), ` ${society.domain || "General"}`);
+
+    card.append(
+      header,
+      createElement("h3", "society-name", society.name || "Unnamed Society"),
+      types,
+      domain,
+      createElement("p", "society-description", society.description || "")
+    );
+    return card;
+  }
+
+  // Used ONLY if app.js hasn't defined window.renderSocieties
   function fallbackRenderSocieties(list) {
-    const grid = document.getElementById("societyGrid");
+    const grid =
+      document.getElementById("societyGrid") || document.getElementById("society-grid");
     if (!grid) return;
 
     if (!list.length) {
-      grid.innerHTML = `<p class="no-results">No societies found matching "${searchState.query || searchState.domain}".</p>`;
+      const term = searchState.query || searchState.domain;
+      grid.replaceChildren(
+        createElement("p", "no-results", `No societies found matching "${term}".`)
+      );
       return;
     }
 
-    grid.innerHTML = list
-      .map((society) => {
-        const typesHtml = Array.isArray(society.types)
-          ? society.types.map((t) => `<span class="type-badge">${t}</span>`).join(" ")
-          : "";
-        return `
-          <article class="society-card" data-id="${society.id || ""}">
-            <div class="card-header">
-              <span class="dex-number">${society.dexNumber || `#${society.id || ""}`}</span>
-              <span class="society-emoji">${society.logoEmoji || "🏛️"}</span>
-            </div>
-            <h3 class="society-name">${society.name || "Unnamed Society"}</h3>
-            <div class="society-types">${typesHtml}</div>
-            <p class="society-domain"><strong>Domain:</strong> ${society.domain || "General"}</p>
-            <p class="society-description">${society.description || ""}</p>
-          </article>
-        `;
-      })
-      .join("");
+    grid.replaceChildren(...list.map(createCard));
   }
 
-  /**
-   * Updates the DOM grid by calling renderSocieties(filteredList).
-   */
   function updateResults() {
     const filteredList = filterSocieties();
 
-    // Update optional results count badge if present
     const countEl = document.getElementById("searchResultCount");
     if (countEl) {
       countEl.textContent = `${filteredList.length} ${
@@ -189,7 +156,6 @@
       } found`;
     }
 
-    // Call global renderSocieties() from app.js if available, else fallback
     if (typeof window.renderSocieties === "function") {
       window.renderSocieties(filteredList);
     } else {
@@ -199,64 +165,58 @@
     return filteredList;
   }
 
-  /**
-   * Builds default search UI inside #search-section ONLY if #searchInput isn't already in the HTML.
-   */
+  // Builds the search UI only if #searchInput isn't already in the HTML
   function ensureSearchUI() {
     if (document.getElementById("searchInput")) return;
 
     const searchSection = document.getElementById("search-section");
     if (!searchSection) return;
 
-    // Collect unique domains/types from SOCIETY_DATA for filter chips
-    const domainSet = new Set(["All"]);
+    const controls = createElement("div", "search-controls");
+
+    const input = createElement("input");
+    input.type = "search";
+    input.id = "searchInput";
+    input.placeholder = "Search by name, Dex # (e.g. 001), domain, or keywords...";
+    input.setAttribute("aria-label", "Search KIIT societies");
+    input.autocomplete = "off";
+
+    const select = createElement("select");
+    select.id = "sortSelect";
+    select.setAttribute("aria-label", "Sort societies");
+    [
+      ["dex-asc", "Sort: Dex # (Low → High)"],
+      ["dex-desc", "Sort: Dex # (High → Low)"],
+      ["name-asc", "Sort: Name (A → Z)"],
+      ["name-desc", "Sort: Name (Z → A)"],
+    ].forEach(([value, label]) => select.add(new Option(label, value)));
+
+    const count = createElement("span", "result-count");
+    count.id = "searchResultCount";
+    controls.append(input, select, count);
+
+    const domains = new Set(["All"]);
     getAllSocieties().forEach((society) => {
-      if (Array.isArray(society.types)) {
-        society.types.forEach((t) => domainSet.add(t));
-      }
-      if (society.domain) {
-        domainSet.add(society.domain);
-      }
+      (Array.isArray(society.types) ? society.types : []).forEach((t) => domains.add(t));
+      if (society.domain) domains.add(society.domain);
     });
 
-    const chipsHtml = Array.from(domainSet)
-      .map(
-        (domain) => `
-          <button
-            type="button"
-            class="domain-chip ${domain === "All" ? "active" : ""}"
-            data-domain="${domain}"
-          >
-            ${domain}
-          </button>
-        `
-      )
-      .join("");
+    const filters = createElement("div", "domain-filters");
+    filters.id = "domainFilters";
+    domains.forEach((domain) => {
+      const chip = createElement(
+        "button",
+        domain === "All" ? "domain-chip active" : "domain-chip",
+        domain
+      );
+      chip.type = "button";
+      chip.dataset.domain = domain;
+      filters.append(chip);
+    });
 
-    searchSection.innerHTML = `
-      <div class="search-controls">
-        <input
-          type="search"
-          id="searchInput"
-          placeholder="Search by name, Dex # (e.g. 001), domain, or keywords..."
-          aria-label="Search KIIT societies"
-          autocomplete="off"
-        />
-        <select id="sortSelect" aria-label="Sort societies">
-          <option value="dex-asc">Sort: Dex # (Low → High)</option>
-          <option value="dex-desc">Sort: Dex # (High → Low)</option>
-          <option value="name-asc">Sort: Name (A → Z)</option>
-          <option value="name-desc">Sort: Name (Z → A)</option>
-        </select>
-        <span id="searchResultCount" class="result-count"></span>
-      </div>
-      <div id="domainFilters" class="domain-filters">${chipsHtml}</div>
-    `;
+    searchSection.replaceChildren(controls, filters);
   }
 
-  /**
-   * Attaches debounced input listener to #searchInput, plus filter chips & sort listeners.
-   */
   function initSearchEngine() {
     ensureSearchUI();
 
@@ -264,30 +224,25 @@
     const sortSelect = document.getElementById("sortSelect");
     const domainChips = document.querySelectorAll(".domain-chip, [data-domain]");
 
-    // 1. Debounced (150ms) real-time search on #searchInput
     if (searchInput) {
-      const handleSearchInput = debounce((event) => {
-        searchState.query = event.target.value;
-        updateResults();
-      }, 150);
-
-      searchInput.addEventListener("input", handleSearchInput);
+      searchInput.addEventListener(
+        "input",
+        debounce((event) => {
+          searchState.query = event.target.value;
+          updateResults();
+        }, 150)
+      );
     }
 
-    // 2. Domain filter chips
     domainChips.forEach((chip) => {
       chip.addEventListener("click", () => {
-        const selected = chip.dataset.domain || chip.textContent.trim();
-        searchState.domain = selected;
-
+        searchState.domain = chip.dataset.domain || chip.textContent.trim();
         domainChips.forEach((btn) => btn.classList.remove("active"));
         chip.classList.add("active");
-
         updateResults();
       });
     });
 
-    // 3. Sort dropdown
     if (sortSelect) {
       sortSelect.addEventListener("change", (event) => {
         searchState.sortBy = event.target.value;
@@ -295,12 +250,10 @@
       });
     }
 
-    // Initial render
     updateResults();
     console.log("SocietyDex search.js initialized and listening on #searchInput.");
   }
 
-  // Expose API globally so app.js or tests can reuse it
   window.SocietySearch = {
     debounce,
     matchesQuery,
