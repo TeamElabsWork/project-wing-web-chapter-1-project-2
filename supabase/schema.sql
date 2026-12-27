@@ -19,14 +19,17 @@ CREATE TABLE IF NOT EXISTS public.societies (
     description TEXT NOT NULL,
     founded_year INTEGER DEFAULT 2015,
     coordinator VARCHAR(80),
-    recruitment_status VARCHAR(20) DEFAULT 'Closed',
+    recruitment_status VARCHAR(20) NOT NULL DEFAULT 'Closed'
+        CONSTRAINT societies_recruitment_status_check
+        CHECK (recruitment_status IN ('Recruiting', 'Open', 'Closed', 'Opening Soon')),
     contact_email VARCHAR(120),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- Index on dex_number and domain
+-- Index on dex_number, domain, and recruitment_status
 CREATE INDEX IF NOT EXISTS idx_societies_dex ON public.societies(dex_number);
 CREATE INDEX IF NOT EXISTS idx_societies_domain ON public.societies(domain);
+CREATE INDEX IF NOT EXISTS idx_societies_recruitment_status ON public.societies(recruitment_status);
 
 -- GIN index used by the society full-text search RPC below.
 -- Uses || + coalesce (IMMUTABLE) instead of concat_ws (STABLE), which Postgres rejects in index expressions.
@@ -122,6 +125,24 @@ BEGIN
             ADD CONSTRAINT societies_dex_number_format_check
             CHECK (dex_number ~ '^#[0-9]{3}$' AND char_length(dex_number) = 4);
     END IF;
+
+    UPDATE public.societies
+    SET recruitment_status = 'Closed'
+    WHERE recruitment_status IS NULL;
+
+    ALTER TABLE public.societies
+        ALTER COLUMN recruitment_status SET DEFAULT 'Closed',
+        ALTER COLUMN recruitment_status SET NOT NULL;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.societies'::regclass
+          AND conname = 'societies_recruitment_status_check'
+    ) THEN
+        ALTER TABLE public.societies
+            ADD CONSTRAINT societies_recruitment_status_check
+            CHECK (recruitment_status IN ('Recruiting', 'Open', 'Closed', 'Opening Soon'));
+    END IF;
 END;
 $$;
 
@@ -183,6 +204,10 @@ BEGIN
     END IF;
 END;
 $$;
+
+-- Remove orphaned legacy bookmarks before enforcing NOT NULL constraints.
+DELETE FROM public.society_bookmarks
+WHERE user_id IS NULL OR society_id IS NULL;
 
 ALTER TABLE public.society_bookmarks
     ALTER COLUMN user_id SET NOT NULL,

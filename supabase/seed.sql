@@ -24,40 +24,53 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- 2. Optional sample roster & bookmark seed using existing auth.users rows
---    Skipped gracefully if no Supabase Auth users have signed up yet.
+-- 2. Optional dev-only sample roster & bookmark seed for dedicated fixture users
+--    Only targets explicit fixture emails so real auth.users accounts are never modified.
 DO $$
 DECLARE
-    sample_users UUID[];
+    coord_user_id UUID;
+    core_user_id UUID;
+    member_user_id UUID;
 BEGIN
-    SELECT ARRAY(
-        SELECT id FROM auth.users ORDER BY created_at ASC LIMIT 3
-    ) INTO sample_users;
+    SELECT id INTO coord_user_id
+    FROM auth.users
+    WHERE email = 'coordinator@seed.societydex.local'
+    LIMIT 1;
 
-    IF array_length(sample_users, 1) IS NULL THEN
-        RAISE NOTICE 'No auth.users rows found; skipping sample society_members and society_bookmarks inserts.';
+    SELECT id INTO core_user_id
+    FROM auth.users
+    WHERE email = 'core@seed.societydex.local'
+    LIMIT 1;
+
+    SELECT id INTO member_user_id
+    FROM auth.users
+    WHERE email = 'member@seed.societydex.local'
+    LIMIT 1;
+
+    IF coord_user_id IS NULL AND core_user_id IS NULL AND member_user_id IS NULL THEN
+        RAISE NOTICE 'No dev fixture users (*@seed.societydex.local) found; skipping sample society_members and society_bookmarks inserts.';
         RETURN;
     END IF;
 
-    -- Sample bookmark for the first user
-    INSERT INTO public.society_bookmarks (user_id, society_id)
-    VALUES (sample_users[1], '001')
-    ON CONFLICT (user_id, society_id) DO NOTHING;
+    IF coord_user_id IS NOT NULL THEN
+        INSERT INTO public.society_bookmarks (user_id, society_id)
+        VALUES (coord_user_id, '001')
+        ON CONFLICT (user_id, society_id) DO NOTHING;
 
-    -- Sample roster roles for up to 3 existing users
-    INSERT INTO public.society_members (society_id, user_id, role)
-    VALUES ('001', sample_users[1], 'coordinator')
-    ON CONFLICT (society_id, user_id) DO NOTHING;
-
-    IF array_length(sample_users, 1) >= 2 THEN
         INSERT INTO public.society_members (society_id, user_id, role)
-        VALUES ('001', sample_users[2], 'core_team')
+        VALUES ('001', coord_user_id, 'coordinator')
         ON CONFLICT (society_id, user_id) DO NOTHING;
     END IF;
 
-    IF array_length(sample_users, 1) >= 3 THEN
+    IF core_user_id IS NOT NULL THEN
         INSERT INTO public.society_members (society_id, user_id, role)
-        VALUES ('001', sample_users[3], 'member')
+        VALUES ('001', core_user_id, 'core_team')
+        ON CONFLICT (society_id, user_id) DO NOTHING;
+    END IF;
+
+    IF member_user_id IS NOT NULL THEN
+        INSERT INTO public.society_members (society_id, user_id, role)
+        VALUES ('001', member_user_id, 'member')
         ON CONFLICT (society_id, user_id) DO NOTHING;
     END IF;
 END;
@@ -70,7 +83,7 @@ SELECT table_name, column_name, data_type, character_maximum_length, is_nullable
 FROM information_schema.columns
 WHERE table_schema = 'public'
   AND table_name IN ('societies', 'society_bookmarks', 'society_members')
-  AND column_name IN ('id', 'user_id', 'society_id', 'role')
+  AND column_name IN ('id', 'user_id', 'society_id', 'role', 'recruitment_status')
 ORDER BY table_name, ordinal_position;
 
 -- Verify constraints (PK, UNIQUE, CHECK, FK) on society_bookmarks and society_members

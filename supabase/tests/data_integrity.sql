@@ -88,6 +88,20 @@ SELECT pg_temp.assert_rejected(
     ARRAY['23505']
 );
 
+SELECT pg_temp.assert_rejected(
+    'Reject invalid recruitment status',
+    $sql$INSERT INTO public.societies (id, dex_number, name, domain, types, description, recruitment_status)
+         VALUES ('test002', '#988', 'Invalid Status', 'Testing', ARRAY['Test'], 'Invalid recruitment status.', 'Paused')$sql$,
+    ARRAY['23514']
+);
+
+SELECT pg_temp.assert_rejected(
+    'Reject null recruitment status',
+    $sql$INSERT INTO public.societies (id, dex_number, name, domain, types, description, recruitment_status)
+         VALUES ('test002', '#989', 'Null Status', 'Testing', ARRAY['Test'], 'Null recruitment status.', NULL)$sql$,
+    ARRAY['23502']
+);
+
 DO $$
 DECLARE
     stat_column TEXT;
@@ -249,10 +263,16 @@ SELECT pg_temp.assert_true(
           AND c.contype = 'f' AND c.confdeltype = 'c'
     )
 );
+-- Insert a temporary fixture auth user (rolled back at end of test) so the
+-- role CHECK constraint is tested without tripping the user_id foreign key.
+INSERT INTO auth.users (id, email)
+VALUES ('00000000-0000-0000-0000-000000000001', 'integrity-test@example.invalid')
+ON CONFLICT (id) DO NOTHING;
+
 SELECT pg_temp.assert_rejected(
     'Reject invalid society_members role',
     $sql$INSERT INTO public.society_members (society_id, user_id, role)
-         VALUES ('test001', '00000000-0000-0000-0000-000000000000', 'invalid_role')$sql$,
+         VALUES ('test001', '00000000-0000-0000-0000-000000000001', 'invalid_role')$sql$,
     ARRAY['23514']
 );
 
@@ -262,7 +282,7 @@ SELECT pg_temp.assert_true(
         SELECT 1
         FROM pg_attribute a
         WHERE a.attrelid = 'public.societies'::regclass
-          AND a.attname = ANY (ARRAY['id', 'dex_number', 'name', 'domain', 'types', 'description', 'created_at'])
+          AND a.attname = ANY (ARRAY['id', 'dex_number', 'name', 'domain', 'types', 'description', 'recruitment_status', 'created_at'])
           AND a.attnotnull = FALSE
     )
 );
