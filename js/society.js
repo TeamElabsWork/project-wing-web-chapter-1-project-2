@@ -3,6 +3,7 @@
  * Responsibilities:
  * - Read ?id= from URL query params
  * - Look up the society in SOCIETY_DATA and hydrate every detail view element
+ * - Re-hydrate through SocietyDexAPI.getSocietyById() when live mode is on
  * - Render Pokémon-style stat bars
  * - Wire Previous / Next society navigation links
  * (Circular wrapping & keyboard navigation live in issue #11;
@@ -59,6 +60,19 @@
       }
     }
     return SOCIETIES[0];
+  }
+
+  /* Index lookup that also matches live API records not present
+     in the bundled array (matched by normalized id). */
+  function indexOfSociety(society) {
+    var idx = SOCIETIES.indexOf(society);
+    if (idx >= 0) return idx;
+    var id = normalizeId(society && society.id);
+    if (!id) return -1;
+    for (var i = 0; i < SOCIETIES.length; i++) {
+      if (normalizeId(SOCIETIES[i].id) === id) return i;
+    }
+    return -1;
   }
 
   /* ---------------------------------------------------------------
@@ -209,7 +223,7 @@
   }
 
   function setupNavigation(society) {
-    var index = SOCIETIES.indexOf(society);
+    var index = indexOfSociety(society);
     var prevBtn = document.getElementById("prevSocietyBtn");
     var nextBtn = document.getElementById("nextSocietyBtn");
 
@@ -241,19 +255,7 @@
      Init
   --------------------------------------------------------------- */
 
-  function init() {
-    var params = new URLSearchParams(window.location.search);
-    var society = findSociety(params.get("id"));
-
-    if (!society) {
-      document.title = "SocietyDex | KIIT SocietyDex";
-      setText("societyTitle", "No society found");
-      setText("societyAbout", FALLBACK_MESSAGE);
-      return;
-    }
-
-    var index = SOCIETIES.indexOf(society);
-
+  function renderSociety(society) {
     // Page title: [Society Name] (#00X) | KIIT SocietyDex
     document.title =
       (society.name || "Society") +
@@ -281,7 +283,38 @@
     setupNavigation(society);
 
     // Expose current index for future controllers (issue #11)
-    window.__societyDexIndex = index;
+    window.__societyDexIndex = indexOfSociety(society);
+  }
+
+  function init() {
+    var params = new URLSearchParams(window.location.search);
+    var rawId = params.get("id");
+    var society = findSociety(rawId);
+
+    if (!society) {
+      document.title = "SocietyDex | KIIT SocietyDex";
+      setText("societyTitle", "No society found");
+      setText("societyAbout", FALLBACK_MESSAGE);
+      return;
+    }
+
+    // Instant first paint from the bundled dataset (also the offline path)
+    renderSociety(society);
+
+    // Progressive enhancement: hydrate through the API layer when available
+    // (live Supabase data with automatic data.js fallback).
+    if (
+      typeof SocietyDexAPI !== "undefined" &&
+      typeof SocietyDexAPI.getSocietyById === "function"
+    ) {
+      SocietyDexAPI.getSocietyById(rawId || society.id)
+        .then(function (live) {
+          if (live && live !== society) renderSociety(live);
+        })
+        .catch(function () {
+          /* keep bundled data on any API failure */
+        });
+    }
   }
 
   if (document.readyState === "loading") {
