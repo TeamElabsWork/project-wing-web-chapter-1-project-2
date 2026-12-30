@@ -10,7 +10,7 @@
  * Type-only file: no runtime code. Editors (VS Code) pick these up for hints.
  */
 
-/** @typedef {'Recruiting' | 'Closed' | 'Opening Soon'} RecruitmentStatus */
+/** @typedef {'Recruiting' | 'Open' | 'Closed' | 'Opening Soon'} RecruitmentStatus */
 
 /**
  * public.societies
