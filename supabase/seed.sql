@@ -45,21 +45,21 @@ BEGIN
 
     SELECT id INTO coord_user_id
     FROM auth.users
-    WHERE email = 'coordinator@seed.societydex.local'
+    WHERE email = 'seed-coordinator@kiit.ac.in'
     LIMIT 1;
 
     SELECT id INTO core_user_id
     FROM auth.users
-    WHERE email = 'core@seed.societydex.local'
+    WHERE email = 'seed-core@kiit.ac.in'
     LIMIT 1;
 
     SELECT id INTO member_user_id
     FROM auth.users
-    WHERE email = 'member@seed.societydex.local'
+    WHERE email = 'seed-member@kiit.ac.in'
     LIMIT 1;
 
     IF coord_user_id IS NULL AND core_user_id IS NULL AND member_user_id IS NULL THEN
-        RAISE NOTICE 'No dev fixture users (*@seed.societydex.local) found; skipping sample society_members and society_bookmarks inserts.';
+        RAISE NOTICE 'No dev fixture users (seed-*@kiit.ac.in) found; skipping sample society_members and society_bookmarks inserts.';
         RETURN;
     END IF;
 

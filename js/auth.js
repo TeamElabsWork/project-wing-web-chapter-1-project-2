@@ -11,6 +11,9 @@
  */
 
 const KIIT_EMAIL_REGEX = /^[^\s@]+@kiit\.ac\.in$/i;
+const MAX_PROFILE_EMAIL_LENGTH = 120;
+const MAX_PROFILE_NAME_LENGTH = 80;
+const MAX_PROFILE_ROLL_NUMBER_LENGTH = 20;
 
 /**
  * Retrieve the initialized Supabase client singleton.
@@ -51,23 +54,46 @@ async function signUpWithEmail(email, password, name, rollNumber) {
     return { data: null, error: 'Supabase client is not initialized. Check your project URL and anon key.' };
   }
 
-  // Enforce KIIT email domain
+  // Enforce KIIT email domain and profile column length limits
   if (!validateKiitEmail(email)) {
     return { data: null, error: 'Only @kiit.ac.in email addresses are allowed for signup.' };
   }
 
-  if (!password || password.length < 6) {
+  const trimmedEmail = email.trim().toLowerCase();
+  if (trimmedEmail.length > MAX_PROFILE_EMAIL_LENGTH) {
+    return { data: null, error: `Email must be ${MAX_PROFILE_EMAIL_LENGTH} characters or fewer.` };
+  }
+
+  if (typeof password !== 'string' || password.length < 6) {
     return { data: null, error: 'Password must be at least 6 characters long.' };
+  }
+
+  if (name !== undefined && name !== null && typeof name !== 'string') {
+    return { data: null, error: 'Name must be a string.' };
+  }
+
+  const trimmedName = typeof name === 'string' ? name.trim() : '';
+  if (trimmedName.length > MAX_PROFILE_NAME_LENGTH) {
+    return { data: null, error: `Name must be ${MAX_PROFILE_NAME_LENGTH} characters or fewer.` };
+  }
+
+  if (rollNumber !== undefined && rollNumber !== null && typeof rollNumber !== 'string') {
+    return { data: null, error: 'Roll number must be a string.' };
+  }
+
+  const trimmedRollNumber = typeof rollNumber === 'string' ? rollNumber.trim() : '';
+  if (trimmedRollNumber.length > MAX_PROFILE_ROLL_NUMBER_LENGTH) {
+    return { data: null, error: `Roll number must be ${MAX_PROFILE_ROLL_NUMBER_LENGTH} characters or fewer.` };
   }
 
   try {
     const { data, error } = await client.auth.signUp({
-      email: email.trim().toLowerCase(),
+      email: trimmedEmail,
       password,
       options: {
         data: {
-          name: name || '',
-          roll_number: rollNumber || '',
+          name: trimmedName,
+          roll_number: trimmedRollNumber,
           role: 'student'
         }
       }
