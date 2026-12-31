@@ -278,7 +278,8 @@ DROP POLICY IF EXISTS "Public society stats are viewable by everyone." ON public
 CREATE POLICY "Public society stats are viewable by everyone."
 ON public.society_stats FOR SELECT USING (true);
 
--- Profiles: users can read, create (as student only), and update their own editable profile columns
+-- Profiles: users can read and update their own editable profile columns;
+-- rows are created only by the SECURITY DEFINER signup trigger / migration backfill.
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Users can view their own profile." ON public.profiles;
@@ -291,14 +292,13 @@ ON public.profiles FOR UPDATE
 USING (auth.uid() = id)
 WITH CHECK (auth.uid() = id);
 
--- Restrict client updates to editable columns only so role and created_at cannot be modified
-REVOKE UPDATE ON public.profiles FROM authenticated;
-GRANT UPDATE (name, email, roll_number, avatar_url) ON public.profiles TO authenticated;
+-- Restrict client updates to editable columns only so email, role, id, and created_at cannot be modified
+REVOKE UPDATE ON public.profiles FROM PUBLIC, anon, authenticated;
+REVOKE UPDATE (email) ON public.profiles FROM authenticated;
+GRANT UPDATE (name, roll_number, avatar_url) ON public.profiles TO authenticated;
 
 DROP POLICY IF EXISTS "New profiles are created via signup trigger." ON public.profiles;
-CREATE POLICY "New profiles are created via signup trigger."
-ON public.profiles FOR INSERT
-WITH CHECK (auth.uid() = id AND role = 'student');
+REVOKE INSERT ON public.profiles FROM PUBLIC, anon, authenticated;
 
 -- Bookmarks RLS: authenticated users can only SELECT, INSERT, and DELETE their own bookmarks
 ALTER TABLE public.society_bookmarks ENABLE ROW LEVEL SECURITY;
@@ -363,3 +363,16 @@ DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- Backfill profiles for pre-existing @kiit.ac.in accounts without altering existing rows or roles
+INSERT INTO public.profiles (id, name, email, role, roll_number)
+SELECT
+  u.id,
+  left(COALESCE(u.raw_user_meta_data->>'name', ''), 80),
+  left(lower(btrim(u.email)), 120),
+  'student',
+  left(NULLIF(btrim(COALESCE(u.raw_user_meta_data->>'roll_number', '')), ''), 20)
+FROM auth.users u
+WHERE u.email IS NOT NULL
+  AND lower(btrim(u.email)) ~ '^[^[:space:]@]+@kiit\.ac\.in$'
+ON CONFLICT (id) DO NOTHING;
