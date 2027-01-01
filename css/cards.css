@@ -612,3 +612,53 @@
     transform: none;
   }
 }
+
+/* ========================================================
+   BOOKMARKS & "MY SQUAD" CONTROLS (Issue #24 — @rairewant26)
+   ======================================================== */
+
+.btn-bookmark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  margin-top: 0.75rem;
+  padding: 0;
+  font-size: 0;
+  cursor: pointer;
+  border: 2px solid #a1a1aa;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 4px, #a1a1aa 4px 6px, transparent 6.5px),
+    linear-gradient(transparent 46%, #a1a1aa 46% 54%, transparent 54%);
+}
+
+.btn-bookmark[aria-pressed="true"] {
+  border-color: #f4f4f5;
+  background:
+    radial-gradient(circle, #fff 0 4px, #09090b 4px 6px, transparent 6.5px),
+    linear-gradient(#e11d48 46%, #09090b 46% 54%, #fff 54%);
+  box-shadow: 0 0 10px 2px #e11d48;
+}
+
+.btn-bookmark:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 3px;
+}
+
+#squadToggleBtn.active {
+  background: #facc15;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.squad-empty::before {
+  content: "🎒";
+  display: block;
+  font-size: 64px;
+}
+
+[hidden] {
+  display: none !important;
+}
