@@ -265,8 +265,9 @@ SELECT pg_temp.assert_true(
 );
 -- Insert a temporary fixture auth user (rolled back at end of test) so the
 -- role CHECK constraint is tested without tripping the user_id foreign key.
+-- Uses @kiit.ac.in to satisfy the handle_new_user() signup trigger.
 INSERT INTO auth.users (id, email)
-VALUES ('00000000-0000-0000-0000-000000000001', 'integrity-test@example.invalid')
+VALUES ('00000000-0000-0000-0000-000000000001', 'integrity-test@kiit.ac.in')
 ON CONFLICT (id) DO NOTHING;
 
 SELECT pg_temp.assert_rejected(
