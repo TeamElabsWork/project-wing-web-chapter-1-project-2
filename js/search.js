@@ -211,6 +211,7 @@
       );
       chip.type = "button";
       chip.dataset.domain = domain;
+      chip.setAttribute("aria-pressed", String(domain === "All"));
       filters.append(chip);
     });
 
@@ -237,8 +238,11 @@
     domainChips.forEach((chip) => {
       chip.addEventListener("click", () => {
         searchState.domain = chip.dataset.domain || chip.textContent.trim();
-        domainChips.forEach((btn) => btn.classList.remove("active"));
-        chip.classList.add("active");
+        domainChips.forEach((btn) => {
+          const selected = btn === chip;
+          btn.classList.toggle("active", selected);
+          btn.setAttribute("aria-pressed", String(selected));
+        });
         updateResults();
       });
     });

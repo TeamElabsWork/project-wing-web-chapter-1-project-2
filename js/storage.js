@@ -3,193 +3,216 @@
  * Contributor: @rairewant26 (Issue #24)
  * Responsibilities:
  * - Persist bookmarked society IDs in localStorage ("kiit_societydex_bookmarks")
- * - Render & sync "☆ Add to Squad" / "★ In Squad" buttons on society cards & detail page
+ * - Render & sync Pokéball "Add to Squad" / "In Squad" buttons on society cards & detail page
  * - Toggle "⭐ My Squad" filter view (#squadToggleBtn) and update counter badge (#squadCount)
  */
 
 const SQUAD_STORAGE_KEY = "kiit_societydex_bookmarks";
 let isSquadFilterActive = false;
 
-// Find whichever grid ID is present (#societyGrid or #society-grid)
+// Helper: find whichever grid ID is present in the DOM (#societyGrid or #society-grid)
 function getGridElement() {
   return document.getElementById("societyGrid") || document.getElementById("society-grid");
 }
 
-// "1", 1, "#001" and "001" all become "001"
-function normalizeId(id) {
-  const text = String(id ?? "").trim().replace(/^#/, "");
-  return /^\d+$/.test(text) ? text.padStart(3, "0") : text;
-}
-
-// Read saved society IDs, cleaned and without duplicates
+// 1. Read saved society IDs from localStorage (returns e.g. ["001", "004"])
 function getBookmarks() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SQUAD_STORAGE_KEY));
+    const raw = localStorage.getItem(SQUAD_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed)
-      ? [...new Set(parsed.map(normalizeId).filter(Boolean))]
+      ? parsed.filter((item) => item !== null && item !== undefined && String(item).trim() !== "").map(String)
       : [];
   } catch {
     return [];
   }
 }
 
+// 2. Check if a society ID is currently bookmarked
 function isBookmarked(societyId) {
-  return getBookmarks().includes(normalizeId(societyId));
+  if (societyId === undefined || societyId === null || String(societyId).trim() === "") {
+    return false;
+  }
+  return getBookmarks().includes(String(societyId));
 }
 
-// Save first; update the UI only if the save worked
+// 3. Add or remove a society ID in localStorage and sync UI
 function toggleBookmark(societyId) {
-  const id = normalizeId(societyId);
-  if (!id) return false;
+  if (societyId === undefined || societyId === null || String(societyId).trim() === "") {
+    return false;
+  }
+  const id = String(societyId);
+  let squad = getBookmarks();
 
-  const current = getBookmarks();
-  const wasSaved = current.includes(id);
-  const next = wasSaved ? current.filter((item) => item !== id) : [...current, id];
+  if (squad.includes(id)) {
+    squad = squad.filter((item) => item !== id);
+  } else {
+    squad.push(id);
+  }
 
   try {
-    localStorage.setItem(SQUAD_STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(SQUAD_STORAGE_KEY, JSON.stringify(squad));
   } catch (err) {
     console.warn("Unable to save My Squad to localStorage:", err);
-    window.alert("Couldn't save your squad. Check your browser's storage settings.");
-    return wasSaved;
   }
 
   updateSquadBadge();
   syncAllBookmarkButtons();
-  if (isSquadFilterActive) applySquadFilter();
-  return !wasSaved;
+  if (isSquadFilterActive) {
+    applySquadFilter();
+  }
+  return squad.includes(id);
 }
 
-function getSquadCount() {
+// 4. Get total count of saved societies
+function getBookmarksCount() {
   return getBookmarks().length;
 }
 
 // Update navbar badge (#squadCount)
 function updateSquadBadge() {
   const badge = document.getElementById("squadCount");
-  if (badge) badge.textContent = String(getSquadCount());
+  if (badge) {
+    badge.textContent = String(getBookmarksCount());
+  }
 }
 
-function setButtonState(btn, saved) {
-  btn.classList.toggle("bookmarked", saved);
-  btn.setAttribute("aria-pressed", String(saved));
-  btn.textContent = saved ? "★ In Squad" : "☆ Add to Squad";
-}
-
-// Sync all visible bookmark buttons
+// Sync button text & active state across all visible bookmark buttons
 function syncAllBookmarkButtons() {
-  document.querySelectorAll(".bookmark-btn[data-id]").forEach((btn) => {
-    setButtonState(btn, isBookmarked(btn.dataset.id));
+  document.querySelectorAll(".btn-bookmark[data-id]").forEach((btn) => {
+    const saved = isBookmarked(btn.dataset.id);
+    btn.classList.toggle("bookmarked", saved);
+    btn.setAttribute("aria-pressed", String(saved));
+    btn.textContent = saved ? "In Squad" : "Add to Squad";
   });
 }
 
-// Top-level card elements inside the grid
+// Collect top-level card elements inside the grid (excluding .btn-bookmark and nested [data-id])
 function getCardElements(grid) {
   if (!grid) return [];
-  return Array.from(grid.querySelectorAll(".society-card, [data-id]:not(.bookmark-btn)")).filter((el) => {
-    if (el.classList.contains("bookmark-btn")) return false;
+  return Array.from(grid.querySelectorAll(".society-card, [data-id]:not(.btn-bookmark)")).filter((el) => {
+    if (el.classList.contains("btn-bookmark")) return false;
     const parentCard = el.parentElement ? el.parentElement.closest(".society-card") : null;
     return !parentCard || parentCard === el;
   });
 }
 
+// Extract society ID from a card element
 function getCardSocietyId(card) {
   if (!card) return "";
-  if (card.dataset && card.dataset.id) return String(card.dataset.id);
-
-  const link = card.querySelector('a[href*="id="]');
-  if (!link) return "";
-  try {
-    const url = new URL(link.getAttribute("href"), window.location.href);
-    return url.searchParams.get("id") || "";
-  } catch {
-    return "";
+  if (card.dataset && card.dataset.id) {
+    return String(card.dataset.id);
   }
+  const link = card.querySelector('a[href*="id="]');
+  if (link) {
+    try {
+      const url = new URL(link.getAttribute("href"), window.location.href);
+      return url.searchParams.get("id") || "";
+    } catch {
+      return "";
+    }
+  }
+  return "";
 }
 
-// Add a bookmark button to every card that doesn't have one
+// Inject a bookmark button onto every .society-card or [data-id] card that doesn't have one yet
 function attachBookmarkButtonsToCards() {
   const grid = getGridElement();
   if (!grid) return;
 
   getCardElements(grid).forEach((card) => {
     const id = getCardSocietyId(card);
-    if (!id || card.querySelector(".bookmark-btn")) return;
+    if (!id || card.querySelector(".btn-bookmark")) return;
 
+    const saved = isBookmarked(id);
     const btn = document.createElement("button");
-    btn.className = "bookmark-btn btn-bookmark";
     btn.type = "button";
+    btn.className = `btn-bookmark${saved ? " bookmarked" : ""}`;
     btn.dataset.id = id;
     btn.setAttribute("aria-label", "Save society to My Squad");
-    setButtonState(btn, isBookmarked(id));
+    btn.setAttribute("aria-pressed", String(saved));
+    btn.textContent = saved ? "In Squad" : "Add to Squad";
+
     card.appendChild(btn);
   });
 }
 
-// Filter cards when "⭐ My Squad" is active
+// Filter rendered cards when "⭐ My Squad" is active
 function applySquadFilter() {
   const grid = getGridElement();
+  const emptyState = document.getElementById("emptyState");
   if (!grid) return;
 
   const savedIds = getBookmarks();
+  const cards = getCardElements(grid);
   let visibleCount = 0;
 
-  getCardElements(grid).forEach((card) => {
-    const btn = card.querySelector(".bookmark-btn");
+  cards.forEach((card) => {
+    if (!isSquadFilterActive) {
+      card.hidden = false;
+      visibleCount++;
+      return;
+    }
+
+    const btn = card.querySelector(".btn-bookmark");
     const id = getCardSocietyId(card) || (btn && btn.dataset.id);
-    const visible = !isSquadFilterActive || savedIds.includes(normalizeId(id));
-    card.hidden = !visible;
-    if (visible) visibleCount++;
+    const matches = Boolean(id && savedIds.includes(String(id)));
+    card.hidden = !matches;
+    if (matches) visibleCount++;
   });
 
-  const emptyState = document.getElementById("emptyState");
-  if (!emptyState) return;
-
-  const noSquad = isSquadFilterActive && savedIds.length === 0;
-  let message = emptyState.querySelector("p");
-  if (!message) {
-    message = document.createElement("p");
-    emptyState.append(message);
+  if (emptyState) {
+    const msg = emptyState.querySelector("p");
+    if (msg) {
+      msg.dataset.default ??= msg.textContent;
+      msg.textContent = isSquadFilterActive && savedIds.length === 0
+        ? "Your Pokédex Bag is empty! Click the Pokéball icon on any society to recruit it to your squad."
+        : msg.dataset.default;
+    }
+    emptyState.hidden = visibleCount > 0;
   }
-  message.textContent = noSquad
-    ? "Your Pokédex Bag is empty! Click the Pokéball icon on any society to recruit it to your squad."
-    : "No societies found matching your search. Try another keyword or domain!";
-  emptyState.classList.toggle("squad-empty", noSquad);
-  emptyState.hidden = visibleCount > 0;
 }
 
-// Watch dynamic card renders and handle button clicks by delegation
+// Observe dynamic card renders and handle .btn-bookmark clicks via event delegation
 function initGridObserverAndEvents() {
   const grid = getGridElement();
   if (!grid) return;
 
   const observer = new MutationObserver(() => {
     attachBookmarkButtonsToCards();
-    if (isSquadFilterActive) applySquadFilter();
+    if (isSquadFilterActive) {
+      applySquadFilter();
+    }
   });
+
   observer.observe(grid, { childList: true, subtree: true });
 
-  // Capture phase stops card navigation
+  // Capture-phase delegation stops card navigation even if a card itself has a click listener
   grid.addEventListener(
     "click",
     (e) => {
-      const btn = e.target.closest(".bookmark-btn");
+      const btn = e.target.closest(".btn-bookmark");
       if (!btn || !grid.contains(btn)) return;
 
       e.preventDefault();
       e.stopPropagation();
-      toggleBookmark(btn.dataset.id);
+
+      const id = btn.dataset.id;
+      if (id) {
+        toggleBookmark(id);
+      }
     },
     true
   );
 }
 
-// Navbar "⭐ My Squad" toggle (#squadToggleBtn)
+// Wire up navbar "⭐ My Squad" toggle button (#squadToggleBtn)
 function initSquadToggleButton() {
   const toggleBtn = document.getElementById("squadToggleBtn");
   if (!toggleBtn) return;
 
   toggleBtn.setAttribute("aria-pressed", String(isSquadFilterActive));
+
   toggleBtn.addEventListener("click", () => {
     isSquadFilterActive = !isSquadFilterActive;
     toggleBtn.classList.toggle("active", isSquadFilterActive);
@@ -198,12 +221,15 @@ function initSquadToggleButton() {
   });
 }
 
-// Detail page button (#detailBookmarkBtn)
+// Wire up detail page bookmark button (#detailBookmarkBtn)
 function initDetailBookmarkButton() {
   const detailBtn = document.getElementById("detailBookmarkBtn");
   if (!detailBtn) return;
 
-  const id = normalizeId(new URLSearchParams(window.location.search).get("id"));
+  const params = new URLSearchParams(window.location.search);
+  const rawId = params.get("id");
+  const id = rawId ? rawId.trim() : "";
+
   if (!id) {
     detailBtn.disabled = true;
     detailBtn.setAttribute("aria-pressed", "false");
@@ -211,13 +237,12 @@ function initDetailBookmarkButton() {
   }
 
   detailBtn.dataset.id = id;
-  detailBtn.classList.add("bookmark-btn", "btn-bookmark");
   syncAllBookmarkButtons();
 
   detailBtn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleBookmark(detailBtn.dataset.id);
+    toggleBookmark(id);
   });
 }
 
@@ -232,10 +257,9 @@ function initStorageController() {
 
 window.SocietyStorage = {
   getBookmarks,
-  getSquad: getBookmarks,
   isBookmarked,
   toggleBookmark,
-  getSquadCount,
+  getBookmarksCount,
 };
 
 if (document.readyState === "loading") {
